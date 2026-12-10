@@ -70,6 +70,7 @@ jobs:
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: mobile/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
       - name: Install
         run: |
           python -m venv backend/.venv
@@ -86,7 +87,7 @@ jobs:
           npx expo prebuild --platform android --no-install
           # The test backend is plain http on the host; allow cleartext for this CI build only.
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
-          cd android && ./gradlew assembleRelease --no-daemon -q
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q
           echo "APP_PATH=$PWD/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
       - name: Enable KVM
         run: |
