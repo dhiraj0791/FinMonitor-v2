@@ -88,7 +88,6 @@ def test_add_transaction(app):
     """Add a Food expense for today; it appears in the list."""
     app.tap_text("Transactions")
     app.tap_id("add")
-    app.type("Date", date.today().isoformat())
     app.type("Description", "E2E coffee beans")
     app.type("Amount", "450")
     app.tap_text("Food")
