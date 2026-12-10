@@ -4,7 +4,7 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-rout
 import { markFinanceChanged } from "@/hooks/financeVersion";
 import { clearResourceCache } from "@/hooks/useResource";
 import type { Prediction, PredictionGenerateResponse } from "@/types/api";
-import { formatMoney, monthLabel, shiftMonth, thisMonth } from "@/utils/format";
+import { formatMoney, longDate, monthLabel, shiftMonth, thisMonth } from "@/utils/format";
 
 // Real Predictions / Analytics screens -> useResource -> services/finance -> services/api.
 // Only fetch (routed per method + path) and the auth service are mocked.
@@ -286,7 +286,7 @@ describe("analytics", () => {
     const r = within(screen.getByTestId("recurring-item"));
     expect(r.getByText("Netflix subscription")).toBeTruthy();
     expect(r.getByText("₹649.00")).toBeTruthy();
-    expect(r.getByText(/seen 4× about every 30 days · next expected 5 Oct 2026/)).toBeTruthy();
+    expect(r.getByText(new RegExp(`seen 4× about every 30 days · next expected ${longDate("2026-10-05").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))).toBeTruthy();
   });
 
   test("recurring empty", async () => {

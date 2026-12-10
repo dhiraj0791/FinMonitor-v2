@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import type { BudgetStatus, Overview, Transaction } from "@/types/api";
+import { dayLabel } from "@/utils/format";
 
 // Real Home -> useDashboard -> services/finance -> services/api; only fetch and the auth service are mocked.
 const API = "https://api.example.test";
@@ -153,7 +154,7 @@ test("recent transactions: bounded request, day groups, direction signs", async 
   expect(calls("/api/transactions")[0][0]).toBe(`${API}/api/transactions?limit=5`);
   expect(screen.getByText("Today")).toBeTruthy();
   expect(screen.getByText("Yesterday")).toBeTruthy();
-  expect(screen.getByText(/30 Sept? 2025/)).toBeTruthy();
+  expect(screen.getByText(dayLabel("2025-09-30"))).toBeTruthy();
   expect(within(screen.getByTestId("txn-9")).getByText("− ₹1,250.00")).toBeTruthy();
   expect(within(screen.getByTestId("txn-7")).getByText("+ ₹35,000.00")).toBeTruthy();
 });
