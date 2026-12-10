@@ -1,0 +1,53 @@
+﻿date,description,amount,category,type,payment_method
+2026-02-01,Other personal expense,343.00,Other,expense,bank_transfer
+2026-02-01,Monthly salary credit,50000.00,Salary,income,bank_transfer
+2026-02-02,Swiggy lunch order,133.00,Food,expense,debit_card
+2026-02-02,Ola ride home,145.00,Transportation,expense,cash
+2026-02-03,Miscellaneous expense,434.00,Other,expense,upi
+2026-02-03,Monthly PG rent,7000.00,Rent,expense,bank_transfer
+2026-02-04,Gift purchase,319.00,Other,expense,debit_card
+2026-02-04,Miscellaneous expense,369.00,Other,expense,debit_card
+2026-02-05,Netflix subscription,649.00,Entertainment,expense,debit_card
+2026-02-05,Charity contribution,257.00,Other,expense,other
+2026-02-06,Mobile recharge,436.00,Bills,expense,credit_card
+2026-02-06,Household shopping,251.00,Shopping,expense,debit_card
+2026-02-07,Internet bill payment,941.00,Bills,expense,other
+2026-02-07,Monthly mutual fund SIP,3094.00,Investment,expense,other
+2026-02-07,Myntra clothing purchase,794.00,Shopping,expense,credit_card
+2026-02-08,Internet bill payment,999.00,Bills,expense,other
+2026-02-08,Spotify subscription,119.00,Entertainment,expense,credit_card
+2026-02-09,Restaurant meal,315.00,Food,expense,cash
+2026-02-10,Mobile recharge,544.00,Bills,expense,other
+2026-02-10,Spotify subscription,119.00,Entertainment,expense,upi
+2026-02-10,Ola ride home,167.00,Transportation,expense,upi
+2026-02-11,Uber office ride,162.00,Transportation,expense,upi
+2026-02-12,Internet bill payment,909.00,Bills,expense,other
+2026-02-12,Cafe breakfast,160.00,Food,expense,debit_card
+2026-02-12,Pharmacy purchase,289.00,Healthcare,expense,credit_card
+2026-02-13,Charity contribution,234.00,Other,expense,bank_transfer
+2026-02-14,Electricity bill payment,1012.00,Bills,expense,bank_transfer
+2026-02-15,Electricity bill payment,935.00,Bills,expense,credit_card
+2026-02-15,Mobile recharge,599.00,Bills,expense,bank_transfer
+2026-02-16,Office canteen lunch,158.00,Food,expense,debit_card
+2026-02-16,Gift purchase,496.00,Other,expense,credit_card
+2026-02-17,Water bill payment,479.00,Bills,expense,bank_transfer
+2026-02-18,Technical book purchase,640.00,Education,expense,debit_card
+2026-02-18,Swiggy lunch order,123.00,Food,expense,debit_card
+2026-02-19,Zomato dinner order,196.00,Food,expense,cash
+2026-02-20,Restaurant meal,356.00,Food,expense,cash
+2026-02-20,Zomato dinner order,323.00,Food,expense,cash
+2026-02-20,Freelance project payment,3294.00,Salary,income,bank_transfer
+2026-02-21,Spotify subscription,119.00,Entertainment,expense,credit_card
+2026-02-22,Movie tickets,552.00,Entertainment,expense,credit_card
+2026-02-22,Festival shopping,1622.00,Shopping,expense,debit_card
+2026-02-23,Cafe breakfast,118.00,Food,expense,debit_card
+2026-02-24,Restaurant meal,506.00,Food,expense,cash
+2026-02-24,Fuel refill,973.00,Transportation,expense,debit_card
+2026-02-24,Investment return received,569.00,Investment,income,bank_transfer
+2026-02-25,Electricity bill payment,1157.00,Bills,expense,debit_card
+2026-02-25,Charity contribution,299.00,Other,expense,bank_transfer
+2026-02-26,Fuel refill,1062.00,Transportation,expense,cash
+2026-02-27,Cafe breakfast,89.00,Food,expense,cash
+2026-02-27,Cafe breakfast,178.00,Food,expense,upi
+2026-02-28,Household shopping,541.00,Shopping,expense,credit_card
+2026-02-28,Cashback received,293.00,Other,income,upi

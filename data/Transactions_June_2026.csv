@@ -1,0 +1,56 @@
+﻿date,description,amount,category,type,payment_method
+2026-06-01,Online course payment,917.00,Education,expense,debit_card
+2026-06-01,Household shopping,544.00,Shopping,expense,debit_card
+2026-06-01,Monthly salary credit,50000.00,Salary,income,bank_transfer
+2026-06-02,Ola ride home,265.00,Transportation,expense,upi
+2026-06-03,Monthly PG rent,7000.00,Rent,expense,bank_transfer
+2026-06-03,Myntra clothing purchase,503.00,Shopping,expense,upi
+2026-06-04,Myntra clothing purchase,1179.00,Shopping,expense,upi
+2026-06-05,Internet bill payment,1044.00,Bills,expense,other
+2026-06-05,Netflix subscription,649.00,Entertainment,expense,upi
+2026-06-06,Household shopping,595.00,Shopping,expense,debit_card
+2026-06-07,Mobile recharge,501.00,Bills,expense,cash
+2026-06-07,Swiggy lunch order,128.00,Food,expense,upi
+2026-06-07,Monthly mutual fund SIP,2949.00,Investment,expense,upi
+2026-06-08,Internet bill payment,999.00,Bills,expense,other
+2026-06-08,Swiggy lunch order,249.00,Food,expense,cash
+2026-06-09,Miscellaneous expense,469.00,Other,expense,debit_card
+2026-06-10,Spotify subscription,119.00,Entertainment,expense,credit_card
+2026-06-10,Other personal expense,240.00,Other,expense,upi
+2026-06-10,Auto rickshaw ride,110.00,Transportation,expense,debit_card
+2026-06-11,Gift purchase,651.00,Other,expense,cash
+2026-06-11,Flipkart household purchase,744.00,Shopping,expense,debit_card
+2026-06-12,Office canteen lunch,165.00,Food,expense,debit_card
+2026-06-12,Pharmacy purchase,414.00,Healthcare,expense,upi
+2026-06-13,Weekend entertainment,263.00,Entertainment,expense,credit_card
+2026-06-14,Myntra clothing purchase,1005.00,Shopping,expense,debit_card
+2026-06-15,Mobile recharge,599.00,Bills,expense,other
+2026-06-15,Gift purchase,488.00,Other,expense,cash
+2026-06-15,Metro recharge,476.00,Transportation,expense,debit_card
+2026-06-16,Water bill payment,271.00,Bills,expense,bank_transfer
+2026-06-16,Zomato dinner order,203.00,Food,expense,cash
+2026-06-17,Office canteen lunch,82.00,Food,expense,upi
+2026-06-17,Office canteen lunch,102.00,Food,expense,debit_card
+2026-06-18,Technical book purchase,694.00,Education,expense,debit_card
+2026-06-18,Other personal expense,251.00,Other,expense,debit_card
+2026-06-19,Restaurant meal,383.00,Food,expense,upi
+2026-06-20,Learning subscription,570.00,Education,expense,upi
+2026-06-20,Freelance project payment,3454.00,Salary,income,bank_transfer
+2026-06-21,Flipkart household purchase,1270.00,Shopping,expense,credit_card
+2026-06-22,Family function expense,2187.00,Other,expense,cash
+2026-06-22,Other personal expense,243.00,Other,expense,debit_card
+2026-06-22,Myntra clothing purchase,877.00,Shopping,expense,credit_card
+2026-06-23,Swiggy lunch order,179.00,Food,expense,upi
+2026-06-24,Household shopping,687.00,Shopping,expense,credit_card
+2026-06-24,Investment return received,450.00,Investment,income,bank_transfer
+2026-06-25,Electricity bill payment,1248.00,Bills,expense,other
+2026-06-25,Household shopping,706.00,Shopping,expense,credit_card
+2026-06-26,Charity contribution,345.00,Other,expense,upi
+2026-06-26,Gift purchase,421.00,Other,expense,upi
+2026-06-27,Study material,305.00,Education,expense,upi
+2026-06-28,Netflix subscription,649.00,Entertainment,expense,upi
+2026-06-28,Cashback received,377.00,Other,income,upi
+2026-06-29,Amazon household purchase,329.00,Shopping,expense,debit_card
+2026-06-29,Household shopping,705.00,Shopping,expense,upi
+2026-06-30,Miscellaneous expense,192.00,Other,expense,bank_transfer
+2026-06-30,Fuel refill,1249.00,Transportation,expense,upi

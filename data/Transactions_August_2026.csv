@@ -1,0 +1,64 @@
+﻿date,description,amount,category,type,payment_method
+2026-08-01,Mobile recharge,617.00,Bills,expense,credit_card
+2026-08-01,Monthly salary credit,50500.00,Salary,income,bank_transfer
+2026-08-02,Electricity bill payment,1398.00,Bills,expense,other
+2026-08-02,Household shopping,326.00,Shopping,expense,credit_card
+2026-08-03,Other personal expense,219.00,Other,expense,credit_card
+2026-08-03,Monthly PG rent,7000.00,Rent,expense,bank_transfer
+2026-08-04,Water bill payment,308.00,Bills,expense,upi
+2026-08-05,Netflix subscription,649.00,Entertainment,expense,credit_card
+2026-08-05,Fuel refill,852.00,Transportation,expense,cash
+2026-08-06,Miscellaneous expense,296.00,Other,expense,credit_card
+2026-08-07,Restaurant meal,354.00,Food,expense,upi
+2026-08-07,Monthly mutual fund SIP,2977.00,Investment,expense,other
+2026-08-07,Charity contribution,323.00,Other,expense,credit_card
+2026-08-08,Internet bill payment,999.00,Bills,expense,other
+2026-08-08,Flipkart household purchase,955.00,Shopping,expense,credit_card
+2026-08-09,Other personal expense,341.00,Other,expense,debit_card
+2026-08-10,Spotify subscription,119.00,Entertainment,expense,upi
+2026-08-10,Zomato dinner order,334.00,Food,expense,cash
+2026-08-11,Charity contribution,497.00,Other,expense,cash
+2026-08-12,Pharmacy purchase,272.00,Healthcare,expense,debit_card
+2026-08-12,Myntra clothing purchase,954.00,Shopping,expense,debit_card
+2026-08-12,Metro recharge,316.00,Transportation,expense,upi
+2026-08-13,Online course payment,1253.00,Education,expense,credit_card
+2026-08-13,Other personal expense,180.00,Other,expense,other
+2026-08-14,Zomato dinner order,339.00,Food,expense,cash
+2026-08-15,Mobile recharge,599.00,Bills,expense,upi
+2026-08-15,Cafe breakfast,129.00,Food,expense,debit_card
+2026-08-15,Fuel refill,1338.00,Transportation,expense,upi
+2026-08-16,Miscellaneous expense,223.00,Other,expense,debit_card
+2026-08-16,Fuel refill,1249.00,Transportation,expense,upi
+2026-08-17,Charity contribution,431.00,Other,expense,upi
+2026-08-18,Technical book purchase,656.00,Education,expense,debit_card
+2026-08-18,Auto rickshaw ride,162.00,Transportation,expense,cash
+2026-08-19,Charity contribution,297.00,Other,expense,upi
+2026-08-19,Household shopping,570.00,Shopping,expense,credit_card
+2026-08-20,Cafe breakfast,182.00,Food,expense,upi
+2026-08-20,Gift purchase,392.00,Other,expense,credit_card
+2026-08-20,Freelance project payment,3846.00,Salary,income,bank_transfer
+2026-08-21,Flipkart household purchase,1071.00,Shopping,expense,upi
+2026-08-22,Electricity bill payment,909.00,Bills,expense,other
+2026-08-22,Festival shopping,1576.00,Shopping,expense,debit_card
+2026-08-22,Auto rickshaw ride,108.00,Transportation,expense,cash
+2026-08-23,Zomato dinner order,269.00,Food,expense,debit_card
+2026-08-23,Flipkart household purchase,1021.00,Shopping,expense,upi
+2026-08-24,Flipkart household purchase,324.00,Shopping,expense,debit_card
+2026-08-24,Ola ride home,210.00,Transportation,expense,cash
+2026-08-24,Investment return received,1185.00,Investment,income,bank_transfer
+2026-08-25,Electricity bill payment,1344.00,Bills,expense,bank_transfer
+2026-08-25,Technical book purchase,659.00,Education,expense,credit_card
+2026-08-25,Other personal expense,394.00,Other,expense,debit_card
+2026-08-26,Restaurant meal,433.00,Food,expense,debit_card
+2026-08-26,Zomato dinner order,245.00,Food,expense,cash
+2026-08-27,Mobile recharge,610.00,Bills,expense,debit_card
+2026-08-27,Gift purchase,688.00,Other,expense,bank_transfer
+2026-08-28,Online course payment,1367.00,Education,expense,credit_card
+2026-08-28,Metro recharge,462.00,Transportation,expense,cash
+2026-08-28,Cashback received,138.00,Other,income,upi
+2026-08-29,Office canteen lunch,86.00,Food,expense,cash
+2026-08-29,Swiggy lunch order,176.00,Food,expense,upi
+2026-08-30,Online course payment,782.00,Education,expense,credit_card
+2026-08-30,Cafe breakfast,122.00,Food,expense,debit_card
+2026-08-31,Other personal expense,420.00,Other,expense,credit_card
+2026-08-31,Flipkart household purchase,720.00,Shopping,expense,upi

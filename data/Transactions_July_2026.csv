@@ -1,0 +1,58 @@
+﻿date,description,amount,category,type,payment_method
+2026-07-01,Internet bill payment,934.00,Bills,expense,other
+2026-07-01,Monthly salary credit,50000.00,Salary,income,bank_transfer
+2026-07-02,Flipkart household purchase,788.00,Shopping,expense,credit_card
+2026-07-03,Learning subscription,407.00,Education,expense,credit_card
+2026-07-03,Monthly PG rent,7000.00,Rent,expense,bank_transfer
+2026-07-03,Uber office ride,138.00,Transportation,expense,debit_card
+2026-07-04,Cafe breakfast,211.00,Food,expense,cash
+2026-07-05,Netflix subscription,649.00,Entertainment,expense,debit_card
+2026-07-05,Miscellaneous expense,438.00,Other,expense,credit_card
+2026-07-05,Amazon household purchase,324.00,Shopping,expense,credit_card
+2026-07-06,Cafe breakfast,198.00,Food,expense,cash
+2026-07-06,Zomato dinner order,182.00,Food,expense,upi
+2026-07-07,Technical book purchase,606.00,Education,expense,upi
+2026-07-07,Monthly mutual fund SIP,2706.00,Investment,expense,upi
+2026-07-07,Myntra clothing purchase,643.00,Shopping,expense,debit_card
+2026-07-08,Internet bill payment,999.00,Bills,expense,other
+2026-07-08,Gift purchase,524.00,Other,expense,debit_card
+2026-07-09,Online course payment,855.00,Education,expense,upi
+2026-07-09,Zomato dinner order,363.00,Food,expense,debit_card
+2026-07-10,Spotify subscription,119.00,Entertainment,expense,debit_card
+2026-07-10,Office canteen lunch,153.00,Food,expense,debit_card
+2026-07-10,Restaurant meal,414.00,Food,expense,cash
+2026-07-11,Auto rickshaw ride,71.00,Transportation,expense,debit_card
+2026-07-12,Spotify subscription,119.00,Entertainment,expense,debit_card
+2026-07-12,Pharmacy purchase,504.00,Healthcare,expense,credit_card
+2026-07-13,Study material,210.00,Education,expense,credit_card
+2026-07-14,Mobile recharge,671.00,Bills,expense,cash
+2026-07-14,Restaurant meal,598.00,Food,expense,debit_card
+2026-07-15,Internet bill payment,809.00,Bills,expense,other
+2026-07-15,Mobile recharge,599.00,Bills,expense,debit_card
+2026-07-16,Cafe breakfast,133.00,Food,expense,cash
+2026-07-16,Gift purchase,637.00,Other,expense,upi
+2026-07-17,Cafe breakfast,82.00,Food,expense,debit_card
+2026-07-17,Restaurant meal,434.00,Food,expense,cash
+2026-07-18,Study material,682.00,Education,expense,credit_card
+2026-07-18,Technical book purchase,645.00,Education,expense,credit_card
+2026-07-19,Internet bill payment,1093.00,Bills,expense,other
+2026-07-20,Learning subscription,540.00,Education,expense,debit_card
+2026-07-20,Freelance project payment,4417.00,Salary,income,bank_transfer
+2026-07-21,Uber office ride,160.00,Transportation,expense,upi
+2026-07-22,Cafe breakfast,85.00,Food,expense,debit_card
+2026-07-22,Household electronics purchase,1672.00,Shopping,expense,upi
+2026-07-23,Charity contribution,445.00,Other,expense,cash
+2026-07-24,Zomato dinner order,319.00,Food,expense,upi
+2026-07-24,Investment return received,983.00,Investment,income,bank_transfer
+2026-07-25,Electricity bill payment,1252.00,Bills,expense,bank_transfer
+2026-07-25,Gift purchase,252.00,Other,expense,cash
+2026-07-26,Amazon household purchase,616.00,Shopping,expense,debit_card
+2026-07-26,Ola ride home,275.00,Transportation,expense,upi
+2026-07-27,Charity contribution,432.00,Other,expense,upi
+2026-07-27,Gift purchase,647.00,Other,expense,cash
+2026-07-28,Amazon household purchase,399.00,Shopping,expense,debit_card
+2026-07-28,Cashback received,239.00,Other,income,upi
+2026-07-29,Cafe breakfast,129.00,Food,expense,debit_card
+2026-07-29,Household shopping,545.00,Shopping,expense,debit_card
+2026-07-30,Miscellaneous expense,399.00,Other,expense,upi
+2026-07-31,Restaurant meal,595.00,Food,expense,cash

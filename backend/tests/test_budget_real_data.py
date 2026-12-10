@@ -118,6 +118,7 @@ def test_real_generated_forecast_from_database(db, budget_model):
                            transaction_type="expense", category="Food"))
     db.commit()
     assert prediction_service.generate(db, u.id, today=date(2026, 10, 2)).status == "completed"
+    db.query(Prediction).update({"created_at": datetime(2026, 10, 2, tzinfo=timezone.utc)})
     db.add(Transaction(user_id=u.id, date=date(2026, 10, 15), description="x", amount=5200,
                        transaction_type="expense", category="Food"))
     db.commit()

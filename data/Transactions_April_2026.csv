@@ -1,0 +1,64 @@
+﻿date,description,amount,category,type,payment_method
+2026-04-01,Charity contribution,365.00,Other,expense,other
+2026-04-01,Monthly salary credit,50000.00,Salary,income,bank_transfer
+2026-04-02,Ola ride home,239.00,Transportation,expense,cash
+2026-04-03,Water bill payment,269.00,Bills,expense,upi
+2026-04-03,Monthly PG rent,7000.00,Rent,expense,bank_transfer
+2026-04-03,Ola ride home,179.00,Transportation,expense,upi
+2026-04-04,Mobile recharge,695.00,Bills,expense,other
+2026-04-05,Online course payment,1424.00,Education,expense,upi
+2026-04-05,Netflix subscription,649.00,Entertainment,expense,debit_card
+2026-04-05,Charity contribution,465.00,Other,expense,debit_card
+2026-04-06,Zomato dinner order,192.00,Food,expense,upi
+2026-04-06,Gift purchase,390.00,Other,expense,credit_card
+2026-04-07,Cafe breakfast,87.00,Food,expense,debit_card
+2026-04-07,Monthly mutual fund SIP,2723.00,Investment,expense,upi
+2026-04-07,Uber office ride,215.00,Transportation,expense,cash
+2026-04-08,Internet bill payment,999.00,Bills,expense,other
+2026-04-08,Restaurant meal,646.00,Food,expense,upi
+2026-04-08,Auto rickshaw ride,93.00,Transportation,expense,debit_card
+2026-04-09,Gift purchase,317.00,Other,expense,debit_card
+2026-04-09,Metro recharge,440.00,Transportation,expense,cash
+2026-04-10,Mobile recharge,656.00,Bills,expense,credit_card
+2026-04-10,Spotify subscription,119.00,Entertainment,expense,credit_card
+2026-04-11,Study material,484.00,Education,expense,upi
+2026-04-11,Amazon household purchase,488.00,Shopping,expense,debit_card
+2026-04-12,Cafe breakfast,136.00,Food,expense,upi
+2026-04-12,Pharmacy purchase,546.00,Healthcare,expense,debit_card
+2026-04-13,Office canteen lunch,86.00,Food,expense,debit_card
+2026-04-13,Miscellaneous expense,287.00,Other,expense,upi
+2026-04-14,Zomato dinner order,327.00,Food,expense,debit_card
+2026-04-14,Amazon household purchase,956.00,Shopping,expense,credit_card
+2026-04-15,Mobile recharge,599.00,Bills,expense,bank_transfer
+2026-04-15,Charity contribution,276.00,Other,expense,other
+2026-04-15,Myntra clothing purchase,1775.00,Shopping,expense,credit_card
+2026-04-16,Uber office ride,174.00,Transportation,expense,upi
+2026-04-17,Restaurant meal,632.00,Food,expense,debit_card
+2026-04-18,Technical book purchase,749.00,Education,expense,upi
+2026-04-18,Other personal expense,247.00,Other,expense,upi
+2026-04-18,Amazon household purchase,551.00,Shopping,expense,debit_card
+2026-04-19,Weekend entertainment,452.00,Entertainment,expense,upi
+2026-04-19,Uber office ride,198.00,Transportation,expense,upi
+2026-04-20,Swiggy lunch order,266.00,Food,expense,debit_card
+2026-04-20,Household shopping,490.00,Shopping,expense,debit_card
+2026-04-20,Freelance project payment,3680.00,Salary,income,bank_transfer
+2026-04-21,Household shopping,683.00,Shopping,expense,credit_card
+2026-04-22,Electricity bill payment,1251.00,Bills,expense,credit_card
+2026-04-22,Family function expense,2122.00,Other,expense,other
+2026-04-22,Auto rickshaw ride,79.00,Transportation,expense,cash
+2026-04-23,Charity contribution,269.00,Other,expense,bank_transfer
+2026-04-23,Flipkart household purchase,838.00,Shopping,expense,credit_card
+2026-04-24,Online course payment,1317.00,Education,expense,debit_card
+2026-04-24,Myntra clothing purchase,1495.00,Shopping,expense,credit_card
+2026-04-24,Investment return received,667.00,Investment,income,bank_transfer
+2026-04-25,Electricity bill payment,1394.00,Bills,expense,credit_card
+2026-04-25,Myntra clothing purchase,758.00,Shopping,expense,upi
+2026-04-26,Cafe breakfast,113.00,Food,expense,cash
+2026-04-26,Household shopping,743.00,Shopping,expense,debit_card
+2026-04-27,Office canteen lunch,108.00,Food,expense,debit_card
+2026-04-27,Myntra clothing purchase,1136.00,Shopping,expense,debit_card
+2026-04-28,Flipkart household purchase,350.00,Shopping,expense,credit_card
+2026-04-28,Cashback received,322.00,Other,income,upi
+2026-04-29,Miscellaneous expense,404.00,Other,expense,other
+2026-04-30,Charity contribution,285.00,Other,expense,cash
+2026-04-30,Household shopping,290.00,Shopping,expense,debit_card
