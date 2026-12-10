@@ -39,16 +39,52 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: backend/requirements*.txt }
       - uses: actions/setup-node@v4
         with: { node-version: "${{ env.NODE_VERSION }}" }
       - name: Frontend TypeScript & Vite build
         run: |
           npm ci --prefix frontend
           npm --prefix frontend run build
-      - name: Mobile TypeScript & Jest unit tests
+      - name: Mobile TypeScript, unit & live integration tests
         run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install -q -r backend/requirements.txt
           npm ci --prefix mobile
           npm --prefix mobile run typecheck
+          WORK=$(mktemp -d)
+          mkdir -p "$WORK/user_models" "$WORK/uploads"
+          SECRET=$(python -c 'import secrets; print(secrets.token_urlsafe(48))')
+          DATABASE_URL="sqlite:///$WORK/live.db" \
+          SECRET_KEY="$SECRET" \
+          USER_MODELS_DIR="$WORK/user_models" \
+          UPLOADS_DIR="$WORK/uploads" \
+          ENVIRONMENT=development \
+          EMAIL_VERIFICATION_REQUIRED=false \
+          PREDICTION_TRAINING=inline \
+          SMTP_HOST="" \
+          RATE_LIMIT_AUTH_PER_MINUTE=10000 \
+          RATE_LIMIT_CLASSIFY_PER_MINUTE=10000 \
+          RATE_LIMIT_FEEDBACK_PER_MINUTE=10000 \
+          RATE_LIMIT_IMPORT_PER_MINUTE=10000 \
+          RATE_LIMIT_IMPORT_PREVIEW_PER_MINUTE=10000 \
+          RATE_LIMIT_GENERATE_PER_MINUTE=10000 \
+          RATE_LIMIT_REVIEW_PER_MINUTE=10000 \
+          backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8765 --log-level warning &
+          API_PID=$!
+          trap 'kill $API_PID 2>/dev/null || true; rm -rf "$WORK"' EXIT
+          for _ in $(seq 1 60); do
+            curl -fs http://127.0.0.1:8765/api/health >/dev/null && break
+            sleep 0.5
+          done
+          curl -fs http://127.0.0.1:8765/api/health >/dev/null
+          LIVE_API_URL="http://127.0.0.1:8765" \
+          LIVE_JWT_SECRET="$SECRET" \
+          LIVE_USER_MODELS_DIR="$WORK/user_models" \
+          LIVE_UPLOADS_DIR="$WORK/uploads" \
+          LIVE_DATABASE_URL="sqlite:///$WORK/live.db" \
+          LIVE_BACKEND_DIR="$PWD/backend" \
           npm --prefix mobile test -- --runInBand --watchAll=false
 
   web-e2e:
