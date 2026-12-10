@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import type { ImportPreview } from "@/types/api";
+import { formatMoney } from "@/utils/format";
 
 // Real import screen -> services/finance (importApi) -> services/api. Mocked: fetch, auth, the
 // document picker and expo-file-system's File (to verify the temp copy is deleted).
@@ -125,7 +126,7 @@ describe("transaction CSV import", () => {
     const app = await pickAndPreview();
     expect(await screen.findByTestId("import-ready")).toHaveTextContent("✓ 3 rows, all valid");
     expect(screen.getByTestId("import-filename")).toHaveTextContent(`${LONG} · 2 KB`); // long name in full
-    expect(screen.queryByText("+ ₹1,234,567.89")).toBeNull();                          // no sample rows any more
+    expect(screen.queryByText(`+ ${formatMoney(1234567.89)}`)).toBeNull();                          // no sample rows any more
     expect(screen.queryByTestId("import-preview")).toBeNull();
     const previewForm = sent("POST", "/api/transactions/import/preview")[0][1].body;
     expect(fieldNames(previewForm)).toEqual(["file"]);

@@ -100,6 +100,8 @@ def endpoints_and_live(r: Review) -> None:
         r.finding("High", "Backend", "Endpoint inventory could not run", out.stderr[-500:])
         return
     rows = json.loads(out.stdout.strip().splitlines()[-1])
+    r.check("Backend", "Endpoint inventory covers all API routes", len(rows) >= 30,
+            f"{len(rows)} endpoints", "High", "Check endpoint_inventory.py route traversal.")
     for e in rows:
         access = "Reviewer" if e["reviewer"] else "Signed-in user" if e["auth"] else "Public"
         r.endpoints.append([e["method"], e["path"], access, "Yes" if e["rate_limited"] else "No", e["handler"], f"{rel(Path(e['file']))}:{e['line']}"])

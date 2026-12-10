@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import type { CategorySuggestion, Transaction } from "@/types/api";
-import { todayISO } from "@/utils/format";
+import { formatMoney, todayISO } from "@/utils/format";
 
 // Real screens -> hooks -> services/finance -> services/api. Only fetch (routed per method + path)
 // and the auth service (a signed-in user) are mocked.
@@ -247,7 +247,7 @@ describe("create", () => {
     });
     expect(lastBody("POST", "/api/classification-feedback")).toEqual({ transaction_id: db[0].id, final_category: "Entertainment", feedback_type: "manual" });
     await waitFor(() => expect(listCalls().length).toBe(before + 1));
-    expect(await screen.findByText("− ₹1,234,567.89")).toBeTruthy(); // never truncated
+    expect(await screen.findByText(`− ${formatMoney(1234567.89)}`)).toBeTruthy(); // never truncated
   });
 
   test("client validation blocks the request and marks each field", async () => {

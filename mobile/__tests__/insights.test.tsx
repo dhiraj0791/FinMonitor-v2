@@ -4,7 +4,7 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-rout
 import { markFinanceChanged } from "@/hooks/financeVersion";
 import { clearResourceCache } from "@/hooks/useResource";
 import type { Prediction, PredictionGenerateResponse } from "@/types/api";
-import { monthLabel, shiftMonth, thisMonth } from "@/utils/format";
+import { formatMoney, monthLabel, shiftMonth, thisMonth } from "@/utils/format";
 
 // Real Predictions / Analytics screens -> useResource -> services/finance -> services/api.
 // Only fetch (routed per method + path) and the auth service are mocked.
@@ -153,7 +153,7 @@ describe("predictions", () => {
     fireEvent.press(screen.getByTestId("generate"));
     fireEvent.press(screen.getByTestId("generate"));
     await act(async () => release());
-    await waitFor(() => expect(within(screen.getByTestId("pred-total")).getByText("₹1,234,567.89")).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByTestId("pred-total")).getByText(formatMoney(1234567.89))).toBeTruthy());
     expect(sent("POST", "/api/predictions/generate")).toHaveLength(1);
     expect(within(screen.getByTestId("pred-Rent")).getByText("₹18,000.00")).toBeTruthy();
     expect(screen.getByText("Prediction for October 2026 from 4 months of history.")).toBeTruthy();

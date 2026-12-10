@@ -34,6 +34,23 @@ jobs:
         working-directory: backend
         run: .venv/bin/python -m pytest -q -p no:warnings
 
+  frontend-mobile-unit:
+    name: Frontend Build & Mobile Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: Frontend TypeScript & Vite build
+        run: |
+          npm ci --prefix frontend
+          npm --prefix frontend run build
+      - name: Mobile TypeScript & Jest unit tests
+        run: |
+          npm ci --prefix mobile
+          npm --prefix mobile run typecheck
+          npm --prefix mobile test -- --runInBand --watchAll=false
+
   web-e2e:
     name: Selenium Web Tests
     runs-on: ubuntu-latest
@@ -163,7 +180,7 @@ jobs:
   bundle-reports:
     name: Bundle Reports
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
-    needs: [backend-tests, web-e2e, mobile-e2e, load-test, security]
+    needs: [backend-tests, frontend-mobile-unit, web-e2e, mobile-e2e, load-test, security]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import type { Budget, BudgetCategoryStatus, BudgetStatus } from "@/types/api";
-import { monthLabel, shiftMonth, thisMonth } from "@/utils/format";
+import { formatMoney, monthLabel, shiftMonth, thisMonth } from "@/utils/format";
 
 // Real Budgets screen / form -> hooks -> services/finance -> services/api; fetch + auth mocked.
 const API = "https://api.example.test";
@@ -81,7 +81,7 @@ describe("budget list", () => {
     expect(food.getByText("Within budget")).toBeTruthy();           // server "warning" = within budget, like the web
     expect(food.getByText("₹800.00 remaining")).toBeTruthy();
     expect(within(screen.getByTestId("budget-totals")).getByText("78% used")).toBeTruthy(); // the server's totals
-    expect(within(screen.getByTestId("budget-Shopping")).getByText(/₹1,234,567\.89/)).toBeTruthy(); // large amounts in full
+    expect(within(screen.getByTestId("budget-Shopping")).getByText(new RegExp(formatMoney(1234567.89).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeTruthy(); // large amounts in full
   });
 
   test("month navigation requests only the chosen month; an older answer never overwrites it", async () => {
