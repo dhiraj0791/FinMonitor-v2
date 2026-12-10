@@ -3,7 +3,7 @@
 ## Transactions CSV
 Required header columns:
 ```
-date,description,amount,category,type
+date,description,amount,category,type,payment_method
 ```
 - Maximum rows per import: `10,000`
 - Maximum file size: `5 MB`
