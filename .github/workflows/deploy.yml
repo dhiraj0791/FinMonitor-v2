@@ -316,14 +316,37 @@ jobs:
           npm run build --prefix frontend -- --base=/FinMonitor-v2/
           cp frontend/dist/index.html frontend/dist/404.html
 
-      - name: Verify Mobile TypeScript & 356 Jest tests
+      - name: Verify Mobile TypeScript & Unit + Live Jest tests
         env:
           PYTHONUNBUFFERED: "1"
         run: |
           npm ci --prefix mobile
           npm --prefix mobile run typecheck
-          npm --prefix mobile test -- --runInBand --watchAll=false --testPathIgnorePatterns='__tests__/live-'
-          npm --prefix mobile test -- --runInBand --watchAll=false --detectOpenHandles __tests__/live-
+          npm --prefix mobile test -- --runInBand --watchAll=false --testPathIgnorePatterns='__tests__/live-' --json --outputFile=/tmp/unit_jest.json
+          bash mobile/scripts/live-backend.sh > /tmp/live.env 2>/tmp/live.err &
+          LIVE_SH_PID=$!
+          for i in $(seq 1 60); do
+            if grep -q "LIVE_BACKEND_DIR" /tmp/live.env 2>/dev/null && curl -sf http://127.0.0.1:8765/api/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.5
+          done
+          if ! curl -sf http://127.0.0.1:8765/api/health >/dev/null 2>&1; then
+            cat /tmp/live.env || true
+            cat /tmp/live.err || true
+            exit 1
+          fi
+          eval "$(grep '^export ' /tmp/live.env)"
+          set +e
+          npm --prefix mobile test -- --runInBand --watchAll=false --detectOpenHandles --json --outputFile=/tmp/live_jest.json __tests__/live-
+          LIVE_CODE=$?
+          set -e
+          kill "${LIVE_SH_PID}" 2>/dev/null || true
+          pkill -f "uvicorn app.main:app --host 127.0.0.1 --port 8765" || true
+          if [ "$LIVE_CODE" -ne 0 ]; then
+            cat /tmp/live.err || true
+            exit 1
+          fi
 
       - name: Download Stage-1 QA report artifacts
         uses: actions/download-artifact@v4
@@ -334,18 +357,32 @@ jobs:
         run: |
           mkdir -p collected/bundle-build-report
           backend/.venv/bin/python - << 'PY'
-          import json, datetime
+          import json, datetime, sys
+          u = json.load(open("/tmp/unit_jest.json", encoding="utf-8"))
+          l = json.load(open("/tmp/live_jest.json", encoding="utf-8"))
+          total = int(u["numTotalTests"]) + int(l["numTotalTests"])
+          passed = int(u["numPassedTests"]) + int(l["numPassedTests"])
+          failed = int(u["numFailedTests"]) + int(l["numFailedTests"])
+          skipped = int(u["numPendingTests"]) + int(l["numPendingTests"])
+          if skipped > 0 or failed > 0 or total == 0:
+              print(f"ERROR: Mobile Jest invalid counts: passed={passed} failed={failed} skipped={skipped} total={total}", file=sys.stderr)
+              sys.exit(1)
+          verdict = "PASSED"
+          dur_ms = max(1, sum(
+              max(0, int(tr.get("endTime", 0)) - int(tr.get("startTime", 0)))
+              for tr in (u.get("testResults", []) + l.get("testResults", []))
+          ))
           with open("collected/bundle-build-report/bundle-build-summary.json", "w", encoding="utf-8") as f:
               json.dump({
                   "suite": "Frontend Build & Mobile Tests",
                   "generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                  "verdict": "PASSED",
-                  "total": 356,
-                  "passed": 356,
-                  "failed": 0,
-                  "skipped": 0,
-                  "passRate": 100.0,
-                  "durationMs": 1000,
+                  "verdict": verdict,
+                  "total": total,
+                  "passed": passed,
+                  "failed": failed,
+                  "skipped": skipped,
+                  "passRate": round((passed / total) * 100.0, 2),
+                  "durationMs": dur_ms,
               }, f, indent=2)
           PY
           backend/.venv/bin/python e2e/reporting/build_dashboard.py \

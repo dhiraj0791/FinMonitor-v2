@@ -364,7 +364,7 @@ jobs:
             mobile/package-lock.json
             e2e/web_selenium/package-lock.json
 
-      - name: Build FinMonitor Web App & verify Mobile TypeScript / 356 Jest tests
+      - name: Build FinMonitor Web App & verify Mobile TypeScript / Unit + Live Jest tests
         env:
           PYTHONUNBUFFERED: "1"
         run: |
@@ -373,8 +373,43 @@ jobs:
           cp frontend/dist/index.html frontend/dist/404.html
           npm ci --prefix mobile
           npm --prefix mobile run typecheck
-          npm --prefix mobile test -- --runInBand --watchAll=false --testPathIgnorePatterns='__tests__/live-'
-          npm --prefix mobile test -- --runInBand --watchAll=false --detectOpenHandles __tests__/live-
+          npm --prefix mobile test -- --runInBand --watchAll=false --testPathIgnorePatterns='__tests__/live-' --json --outputFile=/tmp/unit_jest.json
+          bash mobile/scripts/live-backend.sh > /tmp/live.env 2>/tmp/live.err &
+          LIVE_SH_PID=$!
+          for i in $(seq 1 60); do
+            if grep -q "LIVE_BACKEND_DIR" /tmp/live.env 2>/dev/null && curl -sf http://127.0.0.1:8765/api/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.5
+          done
+          if ! curl -sf http://127.0.0.1:8765/api/health >/dev/null 2>&1; then
+            cat /tmp/live.env || true
+            cat /tmp/live.err || true
+            exit 1
+          fi
+          eval "$(grep '^export ' /tmp/live.env)"
+          set +e
+          npm --prefix mobile test -- --runInBand --watchAll=false --detectOpenHandles --json --outputFile=/tmp/live_jest.json __tests__/live-
+          LIVE_CODE=$?
+          set -e
+          kill "${LIVE_SH_PID}" 2>/dev/null || true
+          pkill -f "uvicorn app.main:app --host 127.0.0.1 --port 8765" || true
+          if [ "$LIVE_CODE" -ne 0 ]; then
+            cat /tmp/live.err || true
+            exit 1
+          fi
+          backend/.venv/bin/python - << 'PY'
+          import json, sys
+          u = json.load(open("/tmp/unit_jest.json", encoding="utf-8"))
+          l = json.load(open("/tmp/live_jest.json", encoding="utf-8"))
+          total = int(u["numTotalTests"]) + int(l["numTotalTests"])
+          passed = int(u["numPassedTests"]) + int(l["numPassedTests"])
+          failed = int(u["numFailedTests"]) + int(l["numFailedTests"])
+          skipped = int(u["numPendingTests"]) + int(l["numPendingTests"])
+          print(f"[Mobile Jest] passed={passed}/{total} failed={failed} skipped={skipped}")
+          if skipped > 0 or failed > 0 or total == 0:
+              sys.exit(1)
+          PY
 
       - name: Run 300 Deployment Readiness & Production Boot checks
         run: |
