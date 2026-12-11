@@ -16,15 +16,23 @@ if [ -n "${APP_PATH:-}" ] && [ -f "$APP_PATH" ]; then
   adb install -r "${APP_PATH}"
 fi
 
-npm ci
-npm install -g appium@2 >/dev/null
-appium driver install uiautomator2 >/dev/null 2>&1 || true
-appium --log-level warn > /tmp/appium.log 2>&1 &
+if [ -f "package-lock.json" ]; then
+  npm ci --no-audit --no-fund
+else
+  npm install --no-audit --no-fund
+fi
 
-for _ in $(seq 1 60); do
-  curl -fs http://127.0.0.1:4723/status >/dev/null && break
-  sleep 1
-done
+if ! curl -fs http://127.0.0.1:4723/status >/dev/null; then
+  if ! command -v appium >/dev/null 2>&1; then
+    npm install -g appium@2 >/dev/null
+    appium driver install uiautomator2 >/dev/null 2>&1 || true
+  fi
+  appium --log-level warn > /tmp/appium.log 2>&1 &
+  for _ in $(seq 1 60); do
+    curl -fs http://127.0.0.1:4723/status >/dev/null && break
+    sleep 1
+  done
+fi
 
 if ! curl -fs http://127.0.0.1:4723/status >/dev/null; then
   echo "Appium did not start"

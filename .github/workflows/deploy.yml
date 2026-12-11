@@ -153,13 +153,16 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash e2e/mobile_appium/ci_run.sh
+          script: bash e2e/mobile_appium/ci_run.sh && bash e2e/mobile_appium_node/scripts/ci_run_tests.sh
       - name: Summary
         if: always()
         run: cat e2e/mobile_appium/reports/mobile_summary.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: mobile-e2e-report, path: e2e/mobile_appium/reports/, if-no-files-found: warn }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mobile-e2e-node-report, path: e2e/mobile_appium_node/reports/, if-no-files-found: warn }
 
   load-test:
     name: Load Tests

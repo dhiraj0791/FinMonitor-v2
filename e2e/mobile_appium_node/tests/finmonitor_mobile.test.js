@@ -12,7 +12,7 @@ async function tapText(text, timeout = 15000) {
 }
 
 async function tapId(id, timeout = 15000) {
-  const el = await $(`~${id}`);
+  const el = await $(`//*[@resource-id="${id}"]`);
   await el.waitForDisplayed({ timeout });
   await el.click();
 }
@@ -34,14 +34,14 @@ describe("FinMonitor Android E2E (Node.js / Appium)", () => {
   it("navigates to Create account screen and back", async () => {
     await tapText("Create an account");
     await seeText("Create account");
-    await driver.back();
+    await tapText("Sign in");
     await seeText("Welcome back");
   });
 
   it("navigates to Forgot password screen and back", async () => {
     await tapId("forgot-password");
     await seeText("Email");
-    await driver.back();
+    await tapText("Sign in");
     await seeText("Welcome back");
   });
 });
