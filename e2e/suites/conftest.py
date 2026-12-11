@@ -31,7 +31,7 @@ from sqlalchemy import text  # noqa: E402
 
 import app.models  # noqa: E402,F401
 from app.core.database import Base, engine, init_db  # noqa: E402
-from app.core.rate_limit import reset as reset_rate_limits  # noqa: E402
+from app.core.rate_limit import limiter  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -45,7 +45,7 @@ def _suite_db() -> None:
 
 @pytest.fixture(autouse=True)
 def _clear_rate_limits() -> None:
-    reset_rate_limits()
+    limiter.reset()
 
 
 @pytest.fixture(scope="session")
