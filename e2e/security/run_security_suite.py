@@ -14,6 +14,7 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
@@ -271,9 +272,9 @@ def write_excel(
             s5.append([pv["package"], pv["version"], pv["id"], pv["fix_versions"], pv["description"]])
 
     for ws in wb.worksheets:
-        for col in ws.columns:
+        for idx, col in enumerate(ws.columns, 1):
             w = max(12, *(len(str(c.value or "")) + 3 for c in col))
-            ws.column_dimensions[col[0].column_letter].width = min(56, w)
+            ws.column_dimensions[get_column_letter(idx)].width = min(56, w)
     wb.save(xlsx_path)
 
 

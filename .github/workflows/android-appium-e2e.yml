@@ -59,9 +59,10 @@ jobs:
       - name: Prebuild and build Android release APK for emulator E2E
         run: |
           cd mobile
-          EXPO_PUBLIC_API_URL=http://10.0.2.2:8771 \
-          EXPO_PUBLIC_E2E_ALLOW_HTTP=1 \
-          EXPO_NO_TELEMETRY=1 \
+          export EXPO_PUBLIC_API_URL="http://10.0.2.2:8771"
+          export EXPO_PUBLIC_E2E_ALLOW_HTTP="1"
+          export EXPO_NO_TELEMETRY="1"
+          printf 'EXPO_PUBLIC_API_URL=http://10.0.2.2:8771\nEXPO_PUBLIC_E2E_ALLOW_HTTP=1\nEXPO_PUBLIC_CURRENCY=INR\n' > .env.local
           npx expo prebuild --platform android --no-install
           python3 -c '
           from pathlib import Path

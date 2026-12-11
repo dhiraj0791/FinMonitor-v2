@@ -130,12 +130,13 @@ describe("FinMonitor Android App E2E Suite", function () {
 
   describe("Mobile Authentication & Signup", function () {
     it("rejects invalid login credentials and keeps user on Login screen", async function () {
-      this.expectedResult = "Wrong password shows error banner and does not navigate to Home";
+      this.expectedResult = "Wrong password shows 'Invalid email or password' from live backend and stays on Login";
       await fillAcc("Email or username", "unknown_mobile_user@example.com");
       await fillAcc("Password", "WrongPass999!");
       await tapSelector(byText("Sign in"));
+      await waitDisplayed(byTextContains("Invalid email or password"), 15000);
       await waitDisplayed(byAcc("Email or username"), 10000);
-      this.actualResult = "Invalid login rejected cleanly on Login screen";
+      this.actualResult = "Live backend rejected invalid credentials with 'Invalid email or password'";
     });
 
     it("navigates to Forgot password screen and returns via Android Back button", async function () {
@@ -160,6 +161,7 @@ describe("FinMonitor Android App E2E Suite", function () {
       await fillAcc("Email", userEmail);
 
       const offset = apiLogSize();
+      await scrollToResource("send-code");
       await tapSelector(byTestId("send-code"));
       await waitDisplayed(byAcc("Verification code"), 20000);
 
@@ -224,8 +226,7 @@ describe("FinMonitor Android App E2E Suite", function () {
 
       await waitDisplayed(byTextContains(desc), 20000);
       await tapSelector(byTextContains(desc));
-      await waitDisplayed(byTestId("delete"), 15000);
-      await tapSelector(byTestId("delete"));
+      await tapSelector('//*[@resource-id="delete" or contains(@resource-id, ":id/delete") or contains(@text, "Delete")]', 15000);
       await waitDisplayed(byTestId("confirm-action"), 10000);
       await tapSelector(byTestId("confirm-action"));
 

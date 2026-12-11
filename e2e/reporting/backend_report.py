@@ -15,6 +15,7 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 INVENTORY_SCRIPT = REPO_ROOT / "e2e" / "security" / "endpoint_inventory.py"
@@ -186,9 +187,9 @@ def style_hdr(ws, row_idx: int) -> None:
 
 
 def auto_fit(ws, min_w: int = 12, max_w: int = 56) -> None:
-    for col in ws.columns:
+    for idx, col in enumerate(ws.columns, 1):
         max_len = min_w
-        letter = col[0].column_letter
+        letter = get_column_letter(idx)
         for cell in col:
             val = str(cell.value or "")
             max_len = max(max_len, len(val) + 3)

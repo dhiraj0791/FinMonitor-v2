@@ -115,6 +115,8 @@ fi
 if [[ "${WDIO_CODE}" -ne 0 ]]; then
   echo "=== Appium log tail ==="
   tail -n 60 /tmp/appium.log || true
+  echo "=== Throwaway API log tail ==="
+  tail -n 60 "${E2E_API_LOG}" || true
 fi
 
 exit "${WDIO_CODE}"

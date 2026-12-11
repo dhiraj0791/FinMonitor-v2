@@ -11,6 +11,7 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
@@ -87,9 +88,9 @@ def write_excel(
         c.font = GREEN_F if ok else RED_F
 
     for sheet in (ws, s2):
-        for col in sheet.columns:
+        for idx, col in enumerate(sheet.columns, 1):
             w = max(14, *(len(str(c.value or "")) + 3 for c in col))
-            sheet.column_dimensions[col[0].column_letter].width = min(48, w)
+            sheet.column_dimensions[get_column_letter(idx)].width = min(48, w)
 
     wb.save(xlsx_path)
 
