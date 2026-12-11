@@ -8,12 +8,13 @@
  * The expected numbers are computed HERE, in the test, from the seeded rows, to verify the server's
  * figures reach the screen unchanged. The app itself never computes them.
  */
-import { renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { screen, waitFor, within } from "expo-router/testing-library";
 
 import { configureApi, request } from "@/services/api";
 import { authApi } from "@/services/auth";
 import { analyticsApi, budgetsApi, transactionsApi } from "@/services/finance";
 import { assertIsolatedServer } from "@/test-utils/liveEnv";
+import { destroyLiveSockets, openLiveRoute, unmountLiveRoutes } from "@/test-utils/liveRouter";
 import { installNodeFetch } from "@/test-utils/nodeFetch";
 import type { Transaction } from "@/types/api";
 import { formatMoney } from "@/utils/format";
@@ -35,6 +36,8 @@ jest.mock("expo-secure-store", () => ({
 jest.setTimeout(90_000);
 beforeAll(installNodeFetch);
 beforeAll(assertIsolatedServer); // user models must go to the server's temp USER_MODELS_DIR
+afterEach(unmountLiveRoutes);
+afterAll(destroyLiveSockets);
 
 const run = Date.now().toString(36);
 const now = new Date();
@@ -121,16 +124,19 @@ live("live backend: dashboard", () => {
 
   test("the real Home screen renders A's server values", async () => {
     mockKeystore.set("finmonitor.access_token", tokenA);
-    renderRouter("./app", { initialUrl: "/home" });
-    jest.useRealTimers(); // renderRouter fakes timers; these waits are on real network I/O
-    await waitFor(() => expect(screen.getByTestId("stat-income")).toBeTruthy(), { timeout: 20000 });
-    expect(within(screen.getByTestId("stat-income")).getByText(formatMoney(income))).toBeTruthy();
-    expect(within(screen.getByTestId("stat-expenses")).getByText(formatMoney(expenses))).toBeTruthy();
-    expect(within(screen.getByTestId("stat-savings")).getByText(formatMoney(income - expenses))).toBeTruthy();
-    expect(within(screen.getByTestId("stat-rate")).getByText(`${(((income - expenses) / income) * 100).toFixed(1)}%`)).toBeTruthy();
-    expect(within(screen.getByTestId("budget-Food")).getByText(`${formatMoney(5450.5)} of ${formatMoney(5000)} · Exceeded`)).toBeTruthy();
-    expect(within(screen.getByTestId("category-Rent")).getByText(formatMoney(15000))).toBeTruthy();
-    expect(screen.getByText(`Groceries ${run}`)).toBeTruthy();
-    expect(screen.queryByText(`Old groceries ${run}`)).toBeNull(); // outside the 5 most recent
+    openLiveRoute("/home");
+    try {
+      await waitFor(() => expect(screen.getByTestId("stat-income")).toBeTruthy(), { timeout: 20000 });
+      expect(within(screen.getByTestId("stat-income")).getByText(formatMoney(income))).toBeTruthy();
+      expect(within(screen.getByTestId("stat-expenses")).getByText(formatMoney(expenses))).toBeTruthy();
+      expect(within(screen.getByTestId("stat-savings")).getByText(formatMoney(income - expenses))).toBeTruthy();
+      expect(within(screen.getByTestId("stat-rate")).getByText(`${(((income - expenses) / income) * 100).toFixed(1)}%`)).toBeTruthy();
+      expect(within(screen.getByTestId("budget-Food")).getByText(`${formatMoney(5450.5)} of ${formatMoney(5000)} · Exceeded`)).toBeTruthy();
+      expect(within(screen.getByTestId("category-Rent")).getByText(formatMoney(15000))).toBeTruthy();
+      expect(screen.getByText(`Groceries ${run}`)).toBeTruthy();
+      expect(screen.queryByText(`Old groceries ${run}`)).toBeNull(); // outside the 5 most recent
+    } finally {
+      unmountLiveRoutes();
+    }
   });
 });

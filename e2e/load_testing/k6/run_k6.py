@@ -50,7 +50,8 @@ def main() -> int:
     if not summary.exists():
         print("k6 wrote no summary")
         return 1
-    return subprocess.call([sys.executable, str(HERE / "parse_k6_summary.py"), str(summary)])
+    parse_code = subprocess.call([sys.executable, str(HERE / "parse_k6_summary.py"), str(summary)])
+    return code if code != 0 else parse_code
 
 
 if __name__ == "__main__":

@@ -12,12 +12,13 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
-import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { act, fireEvent, screen, waitFor, within } from "expo-router/testing-library";
 
 import { ApiError, configureApi, request } from "@/services/api";
 import { authApi } from "@/services/auth";
 import { budgetsApi, importApi, transactionsApi, type PickedFile } from "@/services/finance";
 import { assertIsolatedServer } from "@/test-utils/liveEnv";
+import { destroyLiveSockets, openLiveRoute, unmountLiveRoutes } from "@/test-utils/liveRouter";
 import { installNodeFetch, RNFormData } from "@/test-utils/nodeFetch";
 import type { TransactionInput } from "@/types/api";
 import { shiftMonth, thisMonth } from "@/utils/format";
@@ -42,6 +43,8 @@ jest.mock("expo-file-system", () => ({ File: class MockFile { get exists() { ret
 jest.setTimeout(90_000);
 beforeAll(assertIsolatedServer); // user models must go to the server's temp USER_MODELS_DIR
 beforeAll(() => { installNodeFetch(); (globalThis as any).FormData = RNFormData; });
+afterEach(unmountLiveRoutes);
+afterAll(destroyLiveSockets);
 
 const run = Date.now().toString(36);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "csv-"));
@@ -181,17 +184,20 @@ live("live backend: budgets + CSV import", () => {
     const f = csv(`Budgets_UI_${run}.csv`, `year,month,category,amount\n${next.year},${next.month},Healthcare,2500.00\n`);
     mockPick.mockResolvedValue({ canceled: false, assets: [{ name: f.name, size: f.size, uri: f.uri, mimeType: "text/csv" }] });
     mockKeystore.set("finmonitor.access_token", tokenA);
-    renderRouter("./app", { initialUrl: "/import/budgets" });
-    jest.useRealTimers(); // renderRouter fakes timers; these waits are on real network I/O
-    await waitFor(() => expect(screen.getByTestId("pick-file")).toBeEnabled(), { timeout: 20000 });
-    await act(async () => { fireEvent.press(screen.getByTestId("pick-file")); });
-    // The file is checked by the server as soon as it is picked (no sample table any more).
-    expect(await screen.findByTestId("import-ready", {}, { timeout: 20000 })).toHaveTextContent(/\b1 rows?, all valid/);
-    expect(within(screen.getByTestId(`import-file-${f.name}`)).getByTestId("import-filename")).toHaveTextContent(new RegExp(`^${f.name.replace(/\./g, "\\.")}`));
-    await act(async () => { fireEvent.press(screen.getByTestId("confirm-import")); });
-    expect(await screen.findByTestId("import-done", {}, { timeout: 20000 })).toHaveTextContent(/1 budget imported/);
-    as(tokenA);
-    expect((await budgetsApi.status(next)).categories.find((c) => c.category === "Healthcare")?.budget).toBe(2500);
+    openLiveRoute("/import/budgets");
+    try {
+      await waitFor(() => expect(screen.getByTestId("pick-file")).toBeEnabled(), { timeout: 20000 });
+      await act(async () => { fireEvent.press(screen.getByTestId("pick-file")); });
+      // The file is checked by the server as soon as it is picked (no sample table any more).
+      expect(await screen.findByTestId("import-ready", {}, { timeout: 20000 })).toHaveTextContent(/\b1 rows?, all valid/);
+      expect(within(screen.getByTestId(`import-file-${f.name}`)).getByTestId("import-filename")).toHaveTextContent(new RegExp(`^${f.name.replace(/\./g, "\\.")}`));
+      await act(async () => { fireEvent.press(screen.getByTestId("confirm-import")); });
+      expect(await screen.findByTestId("import-done", {}, { timeout: 20000 })).toHaveTextContent(/1 budget imported/);
+      as(tokenA);
+      expect((await budgetsApi.status(next)).categories.find((c) => c.category === "Healthcare")?.budget).toBe(2500);
+    } finally {
+      unmountLiveRoutes();
+    }
   });
 });
 

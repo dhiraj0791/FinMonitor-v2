@@ -1,0 +1,59 @@
+name: API Load and Performance Testing
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  k6-load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache backend Python environment
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: backend/.venv
+          key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
+
+      - name: Install backend & load-test reporting dependencies
+        run: |
+          if [ ! -x backend/.venv/bin/python ]; then
+            python -m venv backend/.venv
+            backend/.venv/bin/pip install --upgrade pip
+            backend/.venv/bin/pip install -r backend/requirements.txt
+          fi
+          backend/.venv/bin/pip install openpyxl requests aiohttp
+
+      - name: Install Grafana k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run 100-VU 1m Grafana k6 load test & generate reports
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: backend/.venv/bin/python e2e/load_testing/k6/run_k6.py --vus 100 --duration 1m
+
+      - name: Publish Load Test summary
+        if: always()
+        run: |
+          if [ -f e2e/load_testing/reports/k6_summary.md ]; then
+            cat e2e/load_testing/reports/k6_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Load Test Excel, JSON & HTML reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-report
+          path: e2e/load_testing/reports/
+          if-no-files-found: error

@@ -1,0 +1,15 @@
+{
+  "name": "finmonitor-web-selenium",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end Selenium WebDriver test suite with Mocha and 6-sheet ExcelJS reporting for FinMonitor Web",
+  "scripts": {
+    "test": "node scripts/run_selenium.js",
+    "test:mocha": "mocha \"tests/**/*.test.js\" --require ./utils/rootHooks.js --timeout 90000 --reporter ./utils/mochaJsonReporter.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "mocha": "^10.8.2",
+    "selenium-webdriver": "^4.27.0"
+  }
+}

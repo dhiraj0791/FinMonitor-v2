@@ -5,12 +5,13 @@
  *
  *   LIVE_API_URL=http://127.0.0.1:8765 npx jest live-transactions
  */
-import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { act, fireEvent, screen, waitFor, within } from "expo-router/testing-library";
 
 import { ApiError, configureApi, request } from "@/services/api";
 import { authApi } from "@/services/auth";
 import { feedbackApi, transactionsApi } from "@/services/finance";
 import { assertIsolatedServer } from "@/test-utils/liveEnv";
+import { destroyLiveSockets, openLiveRoute, unmountLiveRoutes } from "@/test-utils/liveRouter";
 import { installNodeFetch } from "@/test-utils/nodeFetch";
 import { CATEGORIES, type Transaction } from "@/types/api";
 import { todayISO } from "@/utils/format";
@@ -32,6 +33,8 @@ jest.mock("expo-secure-store", () => ({
 jest.setTimeout(90_000);
 beforeAll(installNodeFetch);
 beforeAll(assertIsolatedServer); // user models must go to the server's temp USER_MODELS_DIR
+afterEach(unmountLiveRoutes);
+afterAll(destroyLiveSockets);
 
 const run = Date.now().toString(36);
 let tokenA = "";
@@ -133,23 +136,26 @@ live("live backend: transactions + classification", () => {
 
   test("the real form: suggest -> use suggestion -> save -> details, all against the server", async () => {
     mockKeystore.set("finmonitor.access_token", tokenA);
-    const app = renderRouter("./app", { initialUrl: "/transaction/new" });
-    jest.useRealTimers(); // renderRouter fakes timers; these waits are on real network I/O
-    await screen.findByTestId("suggest", {}, { timeout: 20000 });
-    const desc = `Netflix subscription ${run}`;
-    fireEvent.changeText(screen.getByLabelText("Description"), desc);
-    fireEvent.press(screen.getByTestId("suggest"));
-    const card = await screen.findByTestId("suggestion", {}, { timeout: 20000 });
-    const suggested = (await (async () => { as(tokenA); return transactionsApi.classify(desc); })()).category;
-    expect(within(card).getByText(suggested, { exact: true })).toBeTruthy(); // same answer the server gives
-    if (screen.queryByText(`Use ${suggested}`)) fireEvent.press(screen.getByText(`Use ${suggested}`));
-    fireEvent.changeText(screen.getByLabelText("Amount"), "649");
-    await act(async () => { fireEvent.press(screen.getByTestId("save")); });
-    await waitFor(() => expect(app.getPathname()).toBe("/transactions"), { timeout: 20000 });
-    as(tokenA);
-    const saved = (await transactionsApi.list({ limit: 5 })).find((t) => t.description === desc)!;
-    expect(saved).toMatchObject({ category: suggested, amount: 649, transaction_type: "expense", date: todayISO() });
-    const fb = await request<{ transaction_id: number; feedback_type: string; status: string }[]>("GET", "/api/classification-feedback");
-    expect(fb.find((f) => f.transaction_id === saved.id)).toMatchObject({ feedback_type: "accepted", status: "pending" });
+    const app = openLiveRoute("/transaction/new");
+    try {
+      await screen.findByTestId("suggest", {}, { timeout: 20000 });
+      const desc = `Netflix subscription ${run}`;
+      fireEvent.changeText(screen.getByLabelText("Description"), desc);
+      fireEvent.press(screen.getByTestId("suggest"));
+      const card = await screen.findByTestId("suggestion", {}, { timeout: 20000 });
+      const suggested = (await (async () => { as(tokenA); return transactionsApi.classify(desc); })()).category;
+      expect(within(card).getByText(suggested, { exact: true })).toBeTruthy(); // same answer the server gives
+      if (screen.queryByText(`Use ${suggested}`)) fireEvent.press(screen.getByText(`Use ${suggested}`));
+      fireEvent.changeText(screen.getByLabelText("Amount"), "649");
+      await act(async () => { fireEvent.press(screen.getByTestId("save")); });
+      await waitFor(() => expect(app.getPathname()).toBe("/transactions"), { timeout: 20000 });
+      as(tokenA);
+      const saved = (await transactionsApi.list({ limit: 5 })).find((t) => t.description === desc)!;
+      expect(saved).toMatchObject({ category: suggested, amount: 649, transaction_type: "expense", date: todayISO() });
+      const fb = await request<{ transaction_id: number; feedback_type: string; status: string }[]>("GET", "/api/classification-feedback");
+      expect(fb.find((f) => f.transaction_id === saved.id)).toMatchObject({ feedback_type: "accepted", status: "pending" });
+    } finally {
+      unmountLiveRoutes();
+    }
   });
 });

@@ -8,13 +8,14 @@
  * The expected values below are computed HERE from the seeded rows, to check the server's figures;
  * the app never computes them.
  */
-import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { fireEvent, screen, waitFor, within } from "expo-router/testing-library";
 
 import { clearResourceCache } from "@/hooks/useResource";
 import { ApiError, configureApi, request } from "@/services/api";
 import { authApi } from "@/services/auth";
 import { analyticsApi, budgetsApi, predictionsApi, transactionsApi } from "@/services/finance";
 import { assertIsolatedServer, LIVE, REAL_MODELS_DIR, snapshot } from "@/test-utils/liveEnv";
+import { destroyLiveSockets, openLiveRoute, unmountLiveRoutes } from "@/test-utils/liveRouter";
 import { installNodeFetch } from "@/test-utils/nodeFetch";
 import { TOTAL_CATEGORY, type PredictionGenerateResponse } from "@/types/api";
 import { formatMoney, shiftMonth, thisMonth } from "@/utils/format";
@@ -38,6 +39,8 @@ jest.setTimeout(120_000);
 beforeAll(installNodeFetch);
 beforeAll(assertIsolatedServer); // user models must go to the server's temp USER_MODELS_DIR
 beforeEach(clearResourceCache);
+afterEach(unmountLiveRoutes);
+afterAll(destroyLiveSockets);
 
 const run = Date.now().toString(36);
 const now = thisMonth();
@@ -189,23 +192,25 @@ live("live backend: predictions + analytics", () => {
 
   test("the real Predictions and Analytics screens show A's server values", async () => {
     mockKeystore.set("finmonitor.access_token", tokenA);
-    renderRouter("./app", { initialUrl: "/predictions" });
-    jest.useRealTimers(); // renderRouter fakes timers; these waits are on real network I/O
-    await waitFor(() => expect(screen.getByTestId("pred-total")).toBeTruthy(), { timeout: 30000 });
-    expect(within(screen.getByTestId("pred-total")).getByText(formatMoney(generated.total_predicted_amount!))).toBeTruthy();
-    const top = [...generated.predictions].sort((a, b) => b.predicted_amount - a.predicted_amount)[0];
-    expect(within(screen.getByTestId(`pred-${top.category}`)).getByText(formatMoney(top.predicted_amount))).toBeTruthy();
-    // Model names and versions are intentionally not shown to users any more.
-    expect(screen.queryByText(new RegExp(`${generated.model_name}|${generated.model_type}|\\b${generated.model_version!.replace(/\./g, "\\.")}\\b`))).toBeNull();
+    try {
+      openLiveRoute("/predictions");
+      await waitFor(() => expect(screen.getByTestId("pred-total")).toBeTruthy(), { timeout: 30000 });
+      expect(within(screen.getByTestId("pred-total")).getByText(formatMoney(generated.total_predicted_amount!))).toBeTruthy();
+      const top = [...generated.predictions].sort((a, b) => b.predicted_amount - a.predicted_amount)[0];
+      expect(within(screen.getByTestId(`pred-${top.category}`)).getByText(formatMoney(top.predicted_amount))).toBeTruthy();
+      // Model names and versions are intentionally not shown to users any more.
+      expect(screen.queryByText(new RegExp(`${generated.model_name}|${generated.model_type}|\\b${generated.model_version!.replace(/\./g, "\\.")}\\b`))).toBeNull();
 
-    renderRouter("./app", { initialUrl: "/analytics" });
-
-    jest.useRealTimers(); // renderRouter fakes timers; these waits are on real network I/O
-    await waitFor(() => expect(screen.getByTestId("anomaly-Shopping")).toBeTruthy(), { timeout: 30000 });
-    expect(within(screen.getByTestId("anomaly-Shopping")).getByText("Unusually high")).toBeTruthy();
-    expect(within(screen.getByTestId("cat-Shopping")).getByText(formatMoney(9000))).toBeTruthy();
-    await waitFor(() => expect(screen.getAllByTestId("recurring-item").length).toBeGreaterThan(0), { timeout: 30000 });
-    fireEvent.press(screen.getAllByLabelText("Previous month")[0]);
-    await waitFor(() => expect(within(screen.getByTestId("overview")).getByText(formatMoney(50000))).toBeTruthy(), { timeout: 30000 });
+      unmountLiveRoutes();
+      openLiveRoute("/analytics");
+      await waitFor(() => expect(screen.getByTestId("anomaly-Shopping")).toBeTruthy(), { timeout: 30000 });
+      expect(within(screen.getByTestId("anomaly-Shopping")).getByText("Unusually high")).toBeTruthy();
+      expect(within(screen.getByTestId("cat-Shopping")).getByText(formatMoney(9000))).toBeTruthy();
+      await waitFor(() => expect(screen.getAllByTestId("recurring-item").length).toBeGreaterThan(0), { timeout: 30000 });
+      fireEvent.press(screen.getAllByLabelText("Previous month")[0]);
+      await waitFor(() => expect(within(screen.getByTestId("overview")).getByText(formatMoney(50000))).toBeTruthy(), { timeout: 30000 });
+    } finally {
+      unmountLiveRoutes();
+    }
   });
 });

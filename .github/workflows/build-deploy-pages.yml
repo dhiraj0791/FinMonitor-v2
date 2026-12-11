@@ -1,0 +1,142 @@
+name: Build, Excel Reports and GitHub Pages Deployment
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-mobile-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache backend Python environment
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: backend/.venv
+          key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
+
+      - name: Install backend dependencies
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install --upgrade pip
+          backend/.venv/bin/pip install -r backend/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+
+      - name: Install frontend dependencies & build SPA
+        run: |
+          npm ci --prefix frontend
+          npm run build --prefix frontend -- --base=/FinMonitor-v2/
+          cp frontend/dist/index.html frontend/dist/404.html
+
+      - name: Upload built frontend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          if-no-files-found: error
+
+      - name: Install mobile dependencies
+        run: npm ci --prefix mobile
+
+      - name: Mobile TypeScript typecheck
+        run: npm --prefix mobile run typecheck
+
+      - name: Run mobile Jest unit & component tests
+        run: npm --prefix mobile test -- --runInBand --watchAll=false --testPathIgnorePatterns='__tests__/live-'
+
+      - name: Run mobile live backend integration tests
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: npm --prefix mobile test -- --runInBand --watchAll=false --detectOpenHandles __tests__/live-
+
+  bundle-and-deploy:
+    needs: [build-and-mobile-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download built frontend SPA
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: site
+
+      - name: Wait for & download all 5 QA workflow report artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python e2e/reporting/collect_sibling_artifacts.py \
+            --repo "${{ github.repository }}" \
+            --sha "${{ github.sha }}" \
+            --branch "${{ github.ref_name }}" \
+            --event "${{ github.event_name }}" \
+            --out collected \
+            --timeout 1800
+
+      - name: Build Central QA & CI/CD Report Dashboard
+        run: |
+          python e2e/reporting/build_dashboard.py \
+            --artifacts collected \
+            --out site/reports \
+            --history-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/reports/history.json"
+          touch site/.nojekyll
+
+      - name: Upload unified GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy FinMonitor App & Central Report Dashboard to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Publish Deployment URLs to Step Summary
+        if: always()
+        run: |
+          {
+            echo "### GitHub Pages Deployment"
+            echo "- **FinMonitor Web Application:** ${{ steps.deployment.outputs.page_url }}"
+            echo "- **Central QA & Excel Report Dashboard:** ${{ steps.deployment.outputs.page_url }}reports/"
+          } >> "$GITHUB_STEP_SUMMARY"

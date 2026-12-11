@@ -1,18 +1,27 @@
 const path = require("path");
-const { generateReport } = require("./xlsxReporter");
+const { startRun, recordTest, generateReport } = require("./xlsxReporter");
 const { generateHtmlReport } = require("./htmlReportGenerator");
 
-(async () => {
-  const reportsDir = path.join(__dirname, "..", "reports");
-  const rows = [
-    {
-      category: "CI Runner",
-      name: "Appium / WDIO execution",
-      status: "FAILED",
-      durationMs: 10,
-      error: "WDIO exited early before completing tests. Check appium.log for details.",
-    },
-  ];
-  await generateReport(rows, path.join(reportsDir, "mobile_e2e_node_latest.xlsx"));
-  generateHtmlReport(rows, path.join(reportsDir, "execution-report.html"));
-})();
+async function main() {
+  const reportsDir = path.resolve(__dirname, "../reports");
+  const reason = process.env.FALLBACK_REASON || "WebdriverIO / Appium runner exited before completing tests";
+  startRun({ platformName: "Android", automationName: "UiAutomator2", deviceName: "Android Emulator" });
+  recordTest({
+    id: "MOB-000",
+    category: "Appium Runner Setup",
+    name: "Android Appium Session Execution",
+    expected: "Appium session launches APK cleanly and executes mobile specs",
+    actual: reason,
+    status: "FAILED",
+    durationMs: 1,
+    error: reason,
+  });
+  const result = await generateReport(path.join(reportsDir, "appium-report.xlsx"));
+  generateHtmlReport(result, path.join(reportsDir, "appium-report.html"));
+  console.log("Generated fallback mobile E2E failure report.");
+}
+
+main().catch((err) => {
+  console.error("Failed to generate fallback mobile report:", err);
+  process.exit(1);
+});

@@ -4,13 +4,14 @@
  * (bash scripts/live-backend.sh; skipped unless LIVE_API_URL is set). Reviewer accounts are promoted
  * with the server's own CLI (python -m app.manage set-role), never through the app.
  */
-import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { act, fireEvent, screen, waitFor, within } from "expo-router/testing-library";
 
 import { clearResourceCache } from "@/hooks/useResource";
 import { ApiError, configureApi, request } from "@/services/api";
 import { authApi } from "@/services/auth";
 import { feedbackApi, reviewApi, transactionsApi } from "@/services/finance";
 import { assertIsolatedServer, manage } from "@/test-utils/liveEnv";
+import { destroyLiveSockets, openLiveRoute, unmountLiveRoutes } from "@/test-utils/liveRouter";
 import { installNodeFetch } from "@/test-utils/nodeFetch";
 import type { Category, Feedback, User } from "@/types/api";
 import { todayISO } from "@/utils/format";
@@ -33,6 +34,8 @@ jest.setTimeout(120_000);
 beforeAll(installNodeFetch);
 beforeAll(assertIsolatedServer);
 beforeEach(clearResourceCache);
+afterEach(unmountLiveRoutes);
+afterAll(destroyLiveSockets);
 
 const run = Date.now().toString(36);
 type Acct = { token: string; user: User; email: string };
@@ -177,18 +180,21 @@ live("live backend: classification feedback + review", () => {
   test("the real reviewer screen approves through the server; the submitter's screen shows it", async () => {
     const pending = await saveWithFeedback(accts.u, `Swiggy dinner ${run}`, (c) => c, "accepted");
     mockKeystore.set("finmonitor.access_token", accts.r2.token);
-    renderRouter("./app", { initialUrl: "/review" });
-    jest.useRealTimers(); // renderRouter fakes timers; these waits are on real network I/O
-    fireEvent.press(await screen.findByTestId(`review-${pending.fb.id}`, {}, { timeout: 30000 }));
-    const sheet = within(await screen.findByTestId("review-sheet"));
-    fireEvent.changeText(sheet.getByLabelText("Reviewer note (optional)"), "Checked via mobile");
-    fireEvent.press(sheet.getByTestId("approve"));
-    await act(async () => { fireEvent.press(await screen.findByTestId("confirm-decision")); });
-    expect(await screen.findByText(`Feedback #${pending.fb.id} approved.`, {}, { timeout: 30000 })).toBeTruthy();
+    openLiveRoute("/review");
+    try {
+      fireEvent.press(await screen.findByTestId(`review-${pending.fb.id}`, {}, { timeout: 30000 }));
+      const sheet = within(await screen.findByTestId("review-sheet"));
+      fireEvent.changeText(sheet.getByLabelText("Reviewer note (optional)"), "Checked via mobile");
+      fireEvent.press(sheet.getByTestId("approve"));
+      await act(async () => { fireEvent.press(await screen.findByTestId("confirm-decision")); });
+      expect(await screen.findByText(`Feedback #${pending.fb.id} approved.`, {}, { timeout: 30000 })).toBeTruthy();
 
-    // The submitter sees the decision through the API (the app has no "My feedback" screen any more).
-    as(accts.u);
-    const decided = (await feedbackApi.mine({ limit: 50 })).find((f) => f.id === pending.fb.id)!;
-    expect(decided).toMatchObject({ status: "approved", review_notes: "Checked via mobile" });
+      // The submitter sees the decision through the API (the app has no "My feedback" screen any more).
+      as(accts.u);
+      const decided = (await feedbackApi.mine({ limit: 50 })).find((f) => f.id === pending.fb.id)!;
+      expect(decided).toMatchObject({ status: "approved", review_notes: "Checked via mobile" });
+    } finally {
+      unmountLiveRoutes();
+    }
   });
 });
