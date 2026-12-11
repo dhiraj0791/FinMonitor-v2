@@ -136,7 +136,7 @@ live("live backend: dashboard", () => {
       expect(screen.getByText(`Groceries ${run}`)).toBeTruthy();
       expect(screen.queryByText(`Old groceries ${run}`)).toBeNull(); // outside the 5 most recent
     } finally {
-      unmountLiveRoutes();
+      await unmountLiveRoutes();
     }
   });
 });

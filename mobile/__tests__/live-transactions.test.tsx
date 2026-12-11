@@ -155,7 +155,7 @@ live("live backend: transactions + classification", () => {
       const fb = await request<{ transaction_id: number; feedback_type: string; status: string }[]>("GET", "/api/classification-feedback");
       expect(fb.find((f) => f.transaction_id === saved.id)).toMatchObject({ feedback_type: "accepted", status: "pending" });
     } finally {
-      unmountLiveRoutes();
+      await unmountLiveRoutes();
     }
   });
 });

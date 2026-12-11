@@ -196,7 +196,7 @@ live("live backend: budgets + CSV import", () => {
       as(tokenA);
       expect((await budgetsApi.status(next)).categories.find((c) => c.category === "Healthcare")?.budget).toBe(2500);
     } finally {
-      unmountLiveRoutes();
+      await unmountLiveRoutes();
     }
   });
 });

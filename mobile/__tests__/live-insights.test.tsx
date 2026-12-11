@@ -201,7 +201,7 @@ live("live backend: predictions + analytics", () => {
       // Model names and versions are intentionally not shown to users any more.
       expect(screen.queryByText(new RegExp(`${generated.model_name}|${generated.model_type}|\\b${generated.model_version!.replace(/\./g, "\\.")}\\b`))).toBeNull();
 
-      unmountLiveRoutes();
+      await unmountLiveRoutes();
       openLiveRoute("/analytics");
       await waitFor(() => expect(screen.getByTestId("anomaly-Shopping")).toBeTruthy(), { timeout: 30000 });
       expect(within(screen.getByTestId("anomaly-Shopping")).getByText("Unusually high")).toBeTruthy();
@@ -210,7 +210,7 @@ live("live backend: predictions + analytics", () => {
       fireEvent.press(screen.getAllByLabelText("Previous month")[0]);
       await waitFor(() => expect(within(screen.getByTestId("overview")).getByText(formatMoney(50000))).toBeTruthy(), { timeout: 30000 });
     } finally {
-      unmountLiveRoutes();
+      await unmountLiveRoutes();
     }
   });
 });

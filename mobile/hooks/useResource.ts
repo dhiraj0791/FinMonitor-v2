@@ -36,6 +36,11 @@ export function useResource<T>(load: () => Promise<T>, key: string) {
   const keyRef = useRef(key);
   keyRef.current = key;
   const mountedIn = useRef(epoch); // the session this screen instance belongs to
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
 
   const run = useCallback(async () => {
     const id = ++seq.current;
@@ -45,15 +50,16 @@ export function useResource<T>(load: () => Promise<T>, key: string) {
     setLoading(true);
     try {
       const res = await loadRef.current();
-      if (startedIn !== epoch) return; // the session changed while this was in flight: drop it entirely
+      if (!alive.current || startedIn !== epoch) return; // the session changed or screen unmounted while in flight
       if (id !== seq.current) return;
       cache.set(k, { data: res, at: Date.now(), version });
       setDataState(res);
       setError(null);
     } catch (e) {
-      if (startedIn !== epoch || id !== seq.current) return;
+      if (!alive.current || startedIn !== epoch || id !== seq.current) return;
       setError(userMessage(e));
     }
+    if (!alive.current) return;
     setLoading(false);
   }, []);
 
@@ -72,7 +78,7 @@ export function useResource<T>(load: () => Promise<T>, key: string) {
 
   /** Replace the data locally (e.g. from a POST response) and keep the cache in step. */
   const setData = useCallback((d: T) => {
-    if (mountedIn.current !== epoch) return; // e.g. a POST that finished after sign-out
+    if (!alive.current || mountedIn.current !== epoch) return; // e.g. a POST that finished after sign-out
     seq.current++;
     cache.set(keyRef.current, { data: d, at: Date.now(), version: financeVersion() });
     setDataState(d);

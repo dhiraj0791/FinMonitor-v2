@@ -1,14 +1,14 @@
 import http from "http";
+import { cleanupAsync } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 
 type RouterResult = ReturnType<typeof renderRouter>;
 const mounted: RouterResult[] = [];
 
 /**
- * Render an Expo Router route for a live-backend integration test.
- * `renderRouter` enables Jest fake timers during mount; clear mount-time fake
- * timers and switch to real timers for live network `waitFor` / `findBy*`
- * checks, while tracking mounted trees for deterministic synchronous unmount.
+ * Render an expo-router screen with the live backend while keeping real Jest timers active.
+ * `renderRouter` turns on Jest fake timers internally to advance initial navigation ticks;
+ * we immediately restore real timers so real `nodeFetch` / `waitFor` polling works cleanly.
  */
 export function openLiveRoute(initialUrl: string): RouterResult {
   let app: RouterResult;
@@ -22,17 +22,11 @@ export function openLiveRoute(initialUrl: string): RouterResult {
   return app;
 }
 
-/** Unmount every live-rendered router tree before RNTL async cleanup runs. */
-export function unmountLiveRoutes(): void {
+/** Flush and unmount rendered router trees via RNTL's async cleanup queue (avoiding double-unmount). */
+export async function unmountLiveRoutes(): Promise<void> {
   try {
-    while (mounted.length > 0) {
-      const app = mounted.pop()!;
-      try {
-        app.unmount();
-      } catch {
-        // Tree was already unmounted cleanly.
-      }
-    }
+    mounted.length = 0;
+    await cleanupAsync();
   } finally {
     jest.clearAllTimers();
     jest.useRealTimers();
