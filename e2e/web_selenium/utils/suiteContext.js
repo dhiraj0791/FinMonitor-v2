@@ -2,7 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { ServerManager } = require("./serverManager");
-const { buildDriver, WebHelper } = require("./webHelper");
+const { By, buildDriver, WebHelper } = require("./webHelper");
 
 let state = null;
 let userSeq = 0;
@@ -83,12 +83,19 @@ async function registerUserViaApi({ prefix = "u", name = "Selenium User", passwo
 }
 
 async function loginInBrowser(user) {
-  const { web } = getContext();
+  const { driver, web } = getContext();
   await web.visit("/login");
   await web.clearSession();
   await web.localStorageSet("access_token", user.token);
   await web.visit("/dashboard");
   await web.waitPath("/dashboard");
+  await driver.wait(
+    async () => (await driver.findElements(By.css("aside nav a"))).length >= 5,
+    15000,
+    "Expected authenticated sidebar after loginInBrowser"
+  );
+  // Drain any stale console logs from prior negative tests so subsequent UI checks start clean.
+  await web.getSevereConsoleErrors();
 }
 
 function createTempFile(filename, content) {

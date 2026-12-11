@@ -39,7 +39,9 @@ def metric_thresholds_ok(metrics: dict[str, Any]) -> list[tuple[str, str, bool]]
         th = m.get("thresholds")
         if isinstance(th, dict):
             for expr, info in th.items():
-                ok = bool(info.get("ok")) if isinstance(info, dict) else bool(info)
+                # In handleSummary data: info == {"ok": True/False}.
+                # In k6 --summary-export: info is boolean threshold_failed (False = threshold passed, True = violated).
+                ok = bool(info.get("ok")) if isinstance(info, dict) else (not bool(info))
                 checks.append((metric_name, expr, ok))
     return checks
 

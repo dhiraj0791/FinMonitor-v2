@@ -1,0 +1,487 @@
+name: e2e.yml
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  selenium-web:
+    name: Selenium — Website Tests (300)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache backend Python environment
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: backend/.venv
+          key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
+
+      - name: Install backend dependencies
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install --upgrade pip
+          backend/.venv/bin/pip install -r backend/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/web_selenium/package-lock.json
+
+      - name: Install frontend & Web Selenium dependencies
+        run: |
+          npm ci --prefix frontend
+          npm ci --prefix e2e/web_selenium
+
+      - name: Set up Chrome for Selenium Headless
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Run 300 Selenium Web E2E tests
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: npm test --prefix e2e/web_selenium
+
+      - name: Publish Web Selenium summary
+        if: always()
+        run: |
+          if [ -f e2e/web_selenium/reports/web_summary.md ]; then
+            cat e2e/web_selenium/reports/web_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload selenium-report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-report
+          path: e2e/web_selenium/reports/
+          if-no-files-found: error
+
+  appium-android:
+    name: Appium — Android Tests (300)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache backend Python environment
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: backend/.venv
+          key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
+
+      - name: Install backend dependencies
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install --upgrade pip
+          backend/.venv/bin/pip install -r backend/requirements.txt
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            mobile/package-lock.json
+            e2e/mobile_appium_node/package-lock.json
+
+      - name: Install Mobile & Appium E2E dependencies
+        run: |
+          npm ci --prefix mobile
+          npm ci --prefix e2e/mobile_appium_node
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prebuild and build Android release APK for emulator E2E
+        run: |
+          cd mobile
+          export EXPO_PUBLIC_API_URL="http://10.0.2.2:8771"
+          export EXPO_PUBLIC_E2E_ALLOW_HTTP="1"
+          export EXPO_NO_TELEMETRY="1"
+          printf 'EXPO_PUBLIC_API_URL=http://10.0.2.2:8771\nEXPO_PUBLIC_E2E_ALLOW_HTTP=1\nEXPO_PUBLIC_CURRENCY=INR\n' > .env.local
+          npx expo prebuild --platform android --no-install
+          python3 -c '
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          txt = p.read_text(encoding="utf-8")
+          if "android:usesCleartextTraffic" not in txt:
+              txt = txt.replace("<application", "<application android:usesCleartextTraffic=\"true\"", 1)
+          p.write_text(txt, encoding="utf-8")
+          '
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      - name: Enable KVM hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+
+      - name: Install global Appium & UiAutomator2 driver
+        run: |
+          npm install -g appium
+          appium driver install uiautomator2
+
+      - name: Boot Android Emulator & Run 300 Appium Mobile Tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          profile: Nexus 6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash e2e/mobile_appium_node/scripts/ci_run_tests.sh
+
+      - name: Publish Mobile Appium summary
+        if: always()
+        run: |
+          if [ -f e2e/mobile_appium_node/reports/mobile_summary.md ]; then
+            cat e2e/mobile_appium_node/reports/mobile_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload appium-report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-report
+          path: e2e/mobile_appium_node/reports/
+          if-no-files-found: error
+
+  unit-tests-api:
+    name: Unit Tests — API (300)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache backend Python environment
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: backend/.venv
+          key: ${{ runner.os }}-py312-backend-dev-${{ hashFiles('backend/requirements.txt', 'backend/requirements-dev.txt') }}
+
+      - name: Install backend & reporting dependencies
+        run: |
+          if [ ! -x backend/.venv/bin/python ]; then
+            python -m venv backend/.venv
+            backend/.venv/bin/pip install --upgrade pip
+            backend/.venv/bin/pip install -r backend/requirements-dev.txt
+          fi
+          backend/.venv/bin/pip install openpyxl
+
+      - name: Run FinMonitor Backend regression suite + 300 API Unit tests
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          mkdir -p e2e/suites/reports/api_unit
+          set +e
+          (cd backend && ./.venv/bin/python -m pytest)
+          REG_CODE=$?
+          backend/.venv/bin/python -m pytest e2e/suites/test_api_unit_300.py --junitxml=e2e/suites/reports/api_junit.xml
+          API_CODE=$?
+          set -e
+          backend/.venv/bin/python e2e/reporting/backend_report.py \
+            --junit e2e/suites/reports/api_junit.xml \
+            --out e2e/suites/reports/api_unit \
+            --suite "Unit Tests — API" \
+            --prefix api-unit \
+            --title "FinMonitor Unit Tests — API (300)"
+          REP_CODE=$?
+          if [ "$REG_CODE" -ne 0 ] || [ "$API_CODE" -ne 0 ] || [ "$REP_CODE" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Publish API Unit summary
+        if: always()
+        run: |
+          if [ -f e2e/suites/reports/api_unit/api-unit_summary.md ]; then
+            cat e2e/suites/reports/api_unit/api-unit_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload api-unit-report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-unit-report
+          path: e2e/suites/reports/api_unit/
+          if-no-files-found: error
+
+  validation-tests:
+    name: Validation Tests (300)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache backend Python environment
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: backend/.venv
+          key: ${{ runner.os }}-py312-backend-dev-${{ hashFiles('backend/requirements.txt', 'backend/requirements-dev.txt') }}
+
+      - name: Install backend, reporting & security scanner dependencies
+        run: |
+          if [ ! -x backend/.venv/bin/python ]; then
+            python -m venv backend/.venv
+            backend/.venv/bin/pip install --upgrade pip
+            backend/.venv/bin/pip install -r backend/requirements-dev.txt
+          fi
+          backend/.venv/bin/pip install openpyxl requests bandit
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run 300 Validation & Security Boundary tests
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          mkdir -p e2e/suites/reports/validation
+          set +e
+          backend/.venv/bin/python -m pytest e2e/suites/test_validation_300.py --junitxml=e2e/suites/reports/val_junit.xml
+          VAL_CODE=$?
+          set -e
+          backend/.venv/bin/python e2e/reporting/backend_report.py \
+            --junit e2e/suites/reports/val_junit.xml \
+            --out e2e/suites/reports/validation \
+            --suite "Validation Tests" \
+            --prefix validation \
+            --title "FinMonitor Validation Tests (300)"
+          REP_CODE=$?
+          set +e
+          backend/.venv/bin/python e2e/security/run_security_suite.py
+          SEC_CODE=$?
+          set -e
+          if [ -d e2e/security/reports ]; then
+            cp -f e2e/security/reports/* e2e/suites/reports/validation/ || true
+          fi
+          if [ "$VAL_CODE" -ne 0 ] || [ "$REP_CODE" -ne 0 ] || [ "$SEC_CODE" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Publish Validation & Security summary
+        if: always()
+        run: |
+          if [ -f e2e/suites/reports/validation/validation_summary.md ]; then
+            cat e2e/suites/reports/validation/validation_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f e2e/suites/reports/validation/security_summary.md ]; then
+            cat e2e/suites/reports/validation/security_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload validation-report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-report
+          path: e2e/suites/reports/validation/
+          if-no-files-found: error
+
+  deployment-status:
+    name: Deployment Status (300)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache backend Python environment
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: backend/.venv
+          key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
+
+      - name: Install backend dependencies
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install --upgrade pip
+          backend/.venv/bin/pip install -r backend/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+            e2e/web_selenium/package-lock.json
+
+      - name: Build FinMonitor Web App & verify Mobile TypeScript / 356 Jest tests
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          npm ci --prefix frontend
+          npm run build --prefix frontend -- --base=/FinMonitor-v2/
+          cp frontend/dist/index.html frontend/dist/404.html
+          npm ci --prefix mobile
+          npm --prefix mobile run typecheck
+          npm --prefix mobile test -- --runInBand --watchAll=false --testPathIgnorePatterns='__tests__/live-'
+          npm --prefix mobile test -- --runInBand --watchAll=false --detectOpenHandles __tests__/live-
+
+      - name: Run 300 Deployment Readiness & Production Boot checks
+        run: |
+          npm ci --prefix e2e/web_selenium
+          node e2e/suites/verify_deployment_300.mjs
+
+      - name: Publish Deployment Status summary
+        if: always()
+        run: |
+          if [ -f e2e/suites/reports/deployment_summary.md ]; then
+            cat e2e/suites/reports/deployment_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload deployment-report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-report
+          path: e2e/suites/reports/
+          if-no-files-found: error
+
+  load-testing:
+    name: Load Testing — Performance (300)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache backend Python environment
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: backend/.venv
+          key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
+
+      - name: Install backend & load-test dependencies
+        run: |
+          if [ ! -x backend/.venv/bin/python ]; then
+            python -m venv backend/.venv
+            backend/.venv/bin/pip install --upgrade pip
+            backend/.venv/bin/pip install -r backend/requirements.txt
+          fi
+          backend/.venv/bin/pip install openpyxl requests aiohttp
+
+      - name: Install Grafana k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run Grafana k6 (100 VUs, 1m) & 300 Load SLA Verification Checks
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          backend/.venv/bin/python e2e/load_testing/k6/run_k6.py --vus 100 --duration 1m
+          backend/.venv/bin/python e2e/suites/verify_load_300.py
+
+      - name: Publish Load Testing summary
+        if: always()
+        run: |
+          if [ -f e2e/load_testing/reports/k6_summary.md ]; then
+            cat e2e/load_testing/reports/k6_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload load-test-report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-report
+          path: e2e/load_testing/reports/
+          if-no-files-found: error
+
+  compile-master-report:
+    name: Compile Master Report & Summary
+    needs: [selenium-web, appium-android, unit-tests-api, validation-tests, deployment-status, load-testing]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install reporting dependency
+        run: pip install openpyxl
+
+      - name: Download all 6 E2E suite report artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: collected
+
+      - name: Build Master Report Excel & HTML Dashboard (1,800 Tests)
+        run: |
+          python e2e/reporting/build_dashboard.py --artifacts collected --out master-report --mode e2e
+          cat master-report/master_summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Master Report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: master-report
+          path: master-report/
+          if-no-files-found: error

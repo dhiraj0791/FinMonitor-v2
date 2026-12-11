@@ -1,4 +1,4 @@
-"""Build Central Report Dashboard under site/reports/ from collected CI artifacts."""
+"""Build Master QA & CI/CD Excel + HTML Report Dashboard from collected workflow artifacts."""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +9,34 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+try:
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+except ImportError:  # pragma: no cover - optional fallback in lightweight envs
+    Workbook = None  # type: ignore[assignment]
+
+
+E2E_SPECS = [
+    ("selenium", "selenium-report", "Selenium — Website Tests (300)", "selenium-summary.json", "selenium-report.xlsx", "selenium-report.html"),
+    ("appium", "appium-report", "Appium — Android Tests (300)", "appium-summary.json", "appium-report.xlsx", "appium-report.html"),
+    ("api-unit", "api-unit-report", "Unit Tests — API (300)", "api-unit-summary.json", "api-unit-report.xlsx", "api-unit-report.html"),
+    ("validation", "validation-report", "Validation Tests (300)", "validation-summary.json", "validation-report.xlsx", "validation-report.html"),
+    ("deployment", "deployment-report", "Deployment Status (300)", "deployment-summary.json", "deployment-report.xlsx", "deployment-report.html"),
+    ("load", "load-test-report", "Load Testing — Performance (300)", "load-summary.json", "load-test-report.xlsx", "load-test-report.html"),
+]
+
+DEPLOY_SPECS = [
+    ("selenium", "selenium-report", "Selenium Web Tests (300)", "selenium-summary.json", "selenium-report.xlsx", "selenium-report.html"),
+    ("appium", "appium-report", "Appium Mobile Tests (300)", "appium-summary.json", "appium-report.xlsx", "appium-report.html"),
+    ("load", "load-test-report", "Load Tests (k6 100 VUs + 300 SLA)", "load-summary.json", "load-test-report.xlsx", "load-test-report.html"),
+    ("security", "security-report", "DAST Security Tests", "security-summary.json", "security-report.xlsx", "security-report.html"),
+]
+
+OPTIONAL_DEPLOY_SPECS = [
+    ("bundle-build", "bundle-build-report", "Frontend Build & Mobile Tests", "bundle-build-summary.json", "", ""),
+]
 
 
 def read_json(path: Path) -> dict[str, Any] | None:
@@ -35,20 +63,174 @@ def copy_glob(src_dir: Path, dst_dir: Path) -> list[str]:
     return copied
 
 
+def build_suite_card(
+    out: Path,
+    folder: str,
+    title: str,
+    summary_file: str,
+    default_excel: str,
+    default_html: str,
+) -> dict[str, Any]:
+    data = read_json(out / folder / summary_file)
+    if not data:
+        return {
+            "folder": folder,
+            "title": title,
+            "present": False,
+            "verdict": "MISSING",
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "passRate": 0.0,
+            "durationSec": 0.0,
+            "headline": "Artifact unavailable",
+            "detail": f"No {summary_file} found.",
+            "excelHref": "",
+            "htmlHref": "",
+            "raw": {},
+        }
+
+    excel_file = str(data.get("excelFile", "") or default_excel)
+    html_file = str(data.get("htmlFile", "") or default_html)
+    total = int(data.get("total", 0) or 0)
+    passed = int(data.get("passed", 0) or 0)
+    failed = int(data.get("failed", 0) or 0)
+    verdict = str(data.get("verdict", "FAILED"))
+    duration_sec = round(float(data.get("durationMs", 0) or 0) / 1000.0, 2)
+    pass_rate = float(data.get("passRate", round((passed / total) * 100.0, 2) if total else (100.0 if verdict == "PASSED" else 0.0)))
+
+    if folder == "security":
+        headline = f"{data.get('critical', 0)} Critical / {data.get('high', 0)} High"
+        detail = f"Medium: {data.get('medium', 0)} | Low: {data.get('low', 0)} | Endpoints: {data.get('endpointsAudited', 0)}"
+    elif folder == "load" and total > 0:
+        headline = f"{passed}/{total} Passed ({pass_rate}%)"
+        detail = f"k6: {data.get('rps', 0)} req/s | p95 {data.get('p95Ms', 0)} ms | {data.get('totalRequests', 0)} reqs | Failed {data.get('failedPct', 0)}%"
+    elif folder == "load":
+        headline = f"{data.get('rps', 0)} req/s | p95 {data.get('p95Ms', 0)} ms"
+        detail = f"{data.get('totalRequests', 0)} reqs | Success {data.get('successPct', 0)}% | Failed {data.get('failedPct', 0)}%"
+    else:
+        headline = f"{passed}/{total} Passed ({pass_rate}%)"
+        detail = f"Failed: {failed} | Duration: {duration_sec:.2f}s"
+
+    return {
+        "folder": folder,
+        "title": title,
+        "present": True,
+        "verdict": verdict,
+        "total": total,
+        "passed": passed,
+        "failed": failed,
+        "passRate": pass_rate,
+        "durationSec": duration_sec,
+        "headline": headline,
+        "detail": detail,
+        "excelHref": f"./{folder}/{excel_file}" if excel_file and (out / folder / excel_file).exists() else "",
+        "htmlHref": f"./{folder}/{html_file}" if html_file and (out / folder / html_file).exists() else "",
+        "raw": data,
+    }
+
+
+def write_master_excel(
+    xlsx_path: Path,
+    build_meta: dict[str, Any],
+    overall: str,
+    suites: list[dict[str, Any]],
+    total_tests: int,
+    total_passed: int,
+    total_failed: int,
+    load_data: dict[str, Any] | None,
+    sec_data: dict[str, Any] | None,
+) -> None:
+    if Workbook is None:
+        return
+
+    wb = Workbook()
+    navy = PatternFill("solid", fgColor="0F172A")
+    hdr = PatternFill("solid", fgColor="1E293B")
+    green = PatternFill("solid", fgColor="D1FAE5")
+    red = PatternFill("solid", fgColor="FEE2E2")
+    amber = PatternFill("solid", fgColor="FEF3C7")
+    green_f = Font(bold=True, color="065F46")
+    red_f = Font(bold=True, color="991B1B")
+    amber_f = Font(bold=True, color="92400E")
+
+    s1 = wb.active
+    s1.title = "Master Summary"
+    s1.merge_cells("A1:C1")
+    s1["A1"] = f"FinMonitor Master QA Report ({overall})"
+    s1["A1"].font = Font(bold=True, size=14, color="FFFFFF")
+    s1["A1"].fill = navy
+    s1["A1"].alignment = Alignment(vertical="center", indent=1)
+    s1.row_dimensions[1].height = 28
+
+    s1.append(["Metric", "Value", "Notes"])
+    for c in s1[2]:
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = hdr
+
+    overall_rate = round((total_passed / total_tests) * 100.0, 2) if total_tests else 0.0
+    rows = [
+        ("Overall Verdict", overall, f"Mode: {build_meta.get('mode', '')}"),
+        ("Build / Run #", str(build_meta.get("runNumber", "")), f"Branch: {build_meta.get('branch', '')}"),
+        ("Commit SHA", str(build_meta.get("sha", ""))[:12], str(build_meta.get("timestamp", ""))),
+        ("Total Automated Tests", total_tests, f"{len([s for s in suites if s['present']])} reporting suites"),
+        ("Passed Assertions", total_passed, f"Pass rate: {overall_rate}%"),
+        ("Failed Assertions", total_failed, "Zero tolerance policy"),
+        ("k6 Throughput (RPS)", str(load_data.get("rps", "N/A")) if load_data else "N/A", f"p95: {load_data.get('p95Ms', 'N/A')} ms" if load_data else ""),
+        ("Security Critical Findings", str(sec_data.get("critical", "N/A")) if sec_data else "N/A", f"High: {sec_data.get('high', 'N/A')}" if sec_data else ""),
+    ]
+    for k, v, n in rows:
+        s1.append([k, v, n])
+
+    s2 = wb.create_sheet("Suite Rollup")
+    s2.append(["Suite", "Verdict", "Total", "Passed", "Failed", "Pass Rate %", "Duration (s)", "Summary", "Detail"])
+    for c in s2[1]:
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = hdr
+    for s in suites:
+        s2.append([
+            s["title"],
+            s["verdict"],
+            s["total"],
+            s["passed"],
+            s["failed"],
+            s["passRate"],
+            s["durationSec"],
+            s["headline"],
+            s["detail"],
+        ])
+        cell = s2.cell(row=s2.max_row, column=2)
+        if s["verdict"] == "PASSED":
+            cell.fill = green
+            cell.font = green_f
+        elif s["verdict"] == "FAILED":
+            cell.fill = red
+            cell.font = red_f
+        else:
+            cell.fill = amber
+            cell.font = amber_f
+
+    for ws in wb.worksheets:
+        for idx, col in enumerate(ws.columns, 1):
+            w = max(14, *(len(str(c.value or "")) + 3 for c in col))
+            ws.column_dimensions[get_column_letter(idx)].width = min(56, w)
+
+    wb.save(xlsx_path)
+
+
 def render_dashboard_html(
     build_meta: dict[str, Any],
     suites: list[dict[str, Any]],
     history: list[dict[str, Any]],
+    overall: str,
     prefix_up: str = "..",
 ) -> str:
-    all_passed = all(s.get("verdict") == "PASSED" for s in suites if s.get("present"))
-    has_missing = any(not s.get("present") for s in suites)
-    overall = "PASSED" if (all_passed and not has_missing) else ("PARTIAL" if has_missing else "FAILED")
     badge_bg = "#10b981" if overall == "PASSED" else ("#f59e0b" if overall == "PARTIAL" else "#ef4444")
 
     total_tests = sum(int(s.get("total", 0) or 0) for s in suites)
     total_passed = sum(int(s.get("passed", 0) or 0) for s in suites)
     total_failed = sum(int(s.get("failed", 0) or 0) for s in suites)
+    active_count = len(suites)
 
     cards_html = []
     for s in suites:
@@ -73,7 +255,7 @@ def render_dashboard_html(
           <td><strong>#{html.escape(str(h.get("runNumber", "")))}</strong></td>
           <td><code>{html.escape(str(h.get("sha", ""))[:7])}</code></td>
           <td>{html.escape(str(h.get("timestamp", ""))[:19].replace("T", " "))}</td>
-          <td><span class="pill pill-{str(h.get("overall", "FAILED")).lower()}">{html.escape(str(h.get("overall", "")))}</span></td>
+          <td><span class="pill pill-{html.escape(str(h.get("overall", "FAILED")).lower())}">{html.escape(str(h.get("overall", "")))}</span></td>
           <td>{h.get("totalPassed", 0)} / {h.get("totalTests", 0)}</td>
           <td>{html.escape(str(h.get("rps", "—")))} req/s</td>
           <td>{html.escape(str(h.get("securityCritical", "—")))} critical</td>
@@ -87,7 +269,7 @@ def render_dashboard_html(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FinMonitor QA &amp; CI/CD Report Dashboard</title>
+<title>FinMonitor Central QA &amp; CI/CD Report Dashboard</title>
 <style>
   :root{{--bg:#090f1d;--card:#111a2e;--border:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#3b82f6}}
   *{{box-sizing:border-box}} body{{margin:0;padding:24px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}}
@@ -95,7 +277,8 @@ def render_dashboard_html(
   .top{{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;padding:24px;background:var(--card);border:1px solid var(--border);border-radius:16px;margin-bottom:20px}}
   h1{{margin:0;font-size:1.6rem}} .meta{{color:var(--muted);font-size:.9rem;margin-top:6px}}
   .nav-links{{display:flex;gap:10px;align-items:center;flex-wrap:wrap}}
-  .app-link{{padding:8px 14px;border-radius:10px;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:600;font-size:.9rem}}
+  .app-link,.master-dl{{padding:8px 14px;border-radius:10px;color:#fff;text-decoration:none;font-weight:600;font-size:.9rem}}
+  .app-link{{background:#1d4ed8}} .master-dl{{background:#0f766e}}
   .overall{{padding:8px 16px;border-radius:999px;font-weight:700;color:#fff;background:{badge_bg}}}
   .kpis{{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}}
   .kpi{{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}}
@@ -124,6 +307,7 @@ def render_dashboard_html(
       <div class="meta">Build #{html.escape(str(build_meta["runNumber"]))} &middot; Commit <code>{html.escape(str(build_meta["sha"])[:7])}</code> &middot; Branch <code>{html.escape(str(build_meta["branch"]))}</code> &middot; {html.escape(str(build_meta["timestamp"]))}</div>
     </div>
     <div class="nav-links">
+      <a class="master-dl" href="./master-qa-report.xlsx">Master Excel Report</a>
       <a class="app-link" href="{html.escape(prefix_up)}/">Open FinMonitor Web App &rarr;</a>
       <span class="overall">{overall}</span>
     </div>
@@ -133,7 +317,7 @@ def render_dashboard_html(
     <div class="kpi"><div class="lbl">Automated Test Assertions</div><div class="val">{total_tests}</div></div>
     <div class="kpi"><div class="lbl">Passed</div><div class="val" style="color:#34d399">{total_passed}</div></div>
     <div class="kpi"><div class="lbl">Failed</div><div class="val" style="color:{"#f87171" if total_failed else "#34d399"}">{total_failed}</div></div>
-    <div class="kpi"><div class="lbl">Active Pipeline Gates</div><div class="val">6 Workflows</div></div>
+    <div class="kpi"><div class="lbl">Active Pipeline Suites</div><div class="val">{active_count} Suites</div></div>
   </div>
 
   <div class="grid">
@@ -157,75 +341,36 @@ def main() -> int:
     ap.add_argument("--artifacts", required=True, type=Path, help="Folder containing downloaded artifacts")
     ap.add_argument("--out", required=True, type=Path, help="Output site/reports directory")
     ap.add_argument("--history-url", default="", help="Optional URL to prior history.json on GitHub Pages")
+    ap.add_argument("--mode", default="auto", choices=["auto", "e2e", "deploy"], help="Suite set to expect and validate")
     args = ap.parse_args()
 
     art = args.artifacts
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
 
-    # Copy downloaded suite report folders cleanly
-    copy_glob(art / "selenium-report", out / "selenium")
-    copy_glob(art / "appium-report", out / "appium")
-    copy_glob(art / "backend-api-report", out / "backend")
-    copy_glob(art / "security-report", out / "security")
-    copy_glob(art / "load-test-report", out / "load")
+    mode = args.mode
+    if mode == "auto":
+        e2e_markers = ("api-unit-report", "validation-report", "deployment-report")
+        mode = "e2e" if any((art / m).exists() for m in e2e_markers) else "deploy"
 
-    sel = read_json(out / "selenium" / "selenium-summary.json")
-    app = read_json(out / "appium" / "appium-summary.json")
-    bak = read_json(out / "backend" / "backend-api-summary.json")
-    sec = read_json(out / "security" / "security-summary.json")
-    lod = read_json(out / "load" / "load-summary.json")
+    specs = list(E2E_SPECS) if mode == "e2e" else list(DEPLOY_SPECS)
+    if mode == "deploy":
+        for opt in OPTIONAL_DEPLOY_SPECS:
+            if (art / opt[1]).exists():
+                specs.append(opt)
+        # In deploy mode, also grab security-report if present inside validation-report or security-report
+        copy_glob(art / "security-report", out / "security")
 
-    def suite_card(title: str, data: dict[str, Any] | None, folder: str, default_excel: str, default_html: str) -> dict[str, Any]:
-        if not data:
-            return {
-                "title": title,
-                "present": False,
-                "verdict": "MISSING",
-                "total": 0,
-                "passed": 0,
-                "failed": 0,
-                "headline": "Artifact unavailable",
-                "detail": "No summary JSON found for this commit.",
-                "excelHref": "",
-                "htmlHref": "",
-            }
-        excel_file = data.get("excelFile", default_excel)
-        html_file = data.get("htmlFile", default_html)
-        total = int(data.get("total", 0) or 0)
-        passed = int(data.get("passed", 0) or 0)
-        failed = int(data.get("failed", 0) or 0)
-        verdict = data.get("verdict", "FAILED")
+    for folder, src_name, *_ in specs:
+        copy_glob(art / src_name, out / folder)
 
-        if title == "Security Testing":
-            headline = f"{data.get('critical', 0)} Critical / {data.get('high', 0)} High"
-            detail = f"Medium: {data.get('medium', 0)} | Low: {data.get('low', 0)} | Endpoints: {data.get('endpointsAudited', 0)}"
-        elif title == "API Load Testing (k6)":
-            headline = f"{data.get('rps', 0)} req/s | p95 {data.get('p95Ms', 0)} ms"
-            detail = f"{data.get('totalRequests', 0)} total reqs | Success {data.get('successPct', 0)}% | Failed {data.get('failedPct', 0)}%"
-        else:
-            headline = f"{passed}/{total} Passed ({data.get('passRate', 0)}%)"
-            detail = f"Failed: {failed} | Duration: {(int(data.get('durationMs', 0) or 0) / 1000):.2f}s"
-
-        return {
-            "title": title,
-            "present": True,
-            "verdict": verdict,
-            "total": total,
-            "passed": passed,
-            "failed": failed,
-            "headline": headline,
-            "detail": detail,
-            "excelHref": f"./{folder}/{excel_file}" if (out / folder / excel_file).exists() else "",
-            "htmlHref": f"./{folder}/{html_file}" if (out / folder / html_file).exists() else "",
-        }
+    # Also copy auxiliary security files if validation-report carried them in e2e mode
+    if mode == "e2e" and (art / "validation-report" / "security-summary.json").exists():
+        copy_glob(art / "validation-report", out / "security")
 
     suites = [
-        suite_card("Web Selenium E2E", sel, "selenium", "selenium-report.xlsx", "selenium-report.html"),
-        suite_card("Android Appium E2E", app, "appium", "appium-report.xlsx", "appium-report.html"),
-        suite_card("Backend API Tests", bak, "backend", "backend-api-report.xlsx", "backend-api-report.html"),
-        suite_card("Security Testing", sec, "security", "security-report.xlsx", "security-report.html"),
-        suite_card("API Load Testing (k6)", lod, "load", "load-test-report.xlsx", "load-test-report.html"),
+        build_suite_card(out, folder, title, sum_file, def_xl, def_html)
+        for folder, _src, title, sum_file, def_xl, def_html in specs
     ]
 
     ts = datetime.now(timezone.utc).isoformat()
@@ -236,7 +381,7 @@ def main() -> int:
     run_id = os.environ.get("GITHUB_RUN_ID", "")
     run_url = f"https://github.com/{repo}/actions/runs/{run_id}" if run_id else ""
 
-    build_meta = {"runNumber": run_number, "sha": sha, "branch": branch, "timestamp": ts, "runUrl": run_url}
+    build_meta = {"mode": mode, "runNumber": run_number, "sha": sha, "branch": branch, "timestamp": ts, "runUrl": run_url}
 
     prior_history: list[dict[str, Any]] = []
     if args.history_url:
@@ -254,41 +399,56 @@ def main() -> int:
     has_missing = any(not s["present"] for s in suites)
     overall = "PASSED" if (all_passed and not has_missing) else ("PARTIAL" if has_missing else "FAILED")
 
+    total_tests = sum(s["total"] for s in suites)
+    total_passed = sum(s["passed"] for s in suites)
+    total_failed = sum(s["failed"] for s in suites)
+    load_data = next((s["raw"] for s in suites if s["folder"] == "load" and s["present"]), None)
+    sec_data = read_json(out / "security" / "security-summary.json")
+
     current_entry = {
         "runNumber": run_number,
         "sha": sha,
         "timestamp": ts,
         "overall": overall,
-        "totalTests": sum(s["total"] for s in suites),
-        "totalPassed": sum(s["passed"] for s in suites),
-        "rps": lod.get("rps", "—") if lod else "—",
-        "securityCritical": sec.get("critical", "—") if sec else "—",
+        "totalTests": total_tests,
+        "totalPassed": total_passed,
+        "rps": load_data.get("rps", "—") if load_data else "—",
+        "securityCritical": sec_data.get("critical", "—") if sec_data else "—",
         "runUrl": run_url,
     }
 
     history = [current_entry, *[h for h in prior_history if str(h.get("runNumber")) != str(run_number)]][:25]
     (out / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
 
-    root_html = render_dashboard_html(build_meta, suites, history, prefix_up="..")
+    write_master_excel(out / "master-qa-report.xlsx", build_meta, overall, suites, total_tests, total_passed, total_failed, load_data, sec_data)
+
+    root_html = render_dashboard_html(build_meta, suites, history, overall, prefix_up="..")
     (out / "index.html").write_text(root_html, encoding="utf-8")
 
-    # Also mirror into reports/latest/ and reports/history/build-<run>/
-    latest_dir = out / "latest"
-    latest_dir.mkdir(parents=True, exist_ok=True)
-    for folder in ("selenium", "appium", "backend", "security", "load"):
-        if (out / folder).exists():
-            copy_glob(out / folder, latest_dir / folder)
-    (latest_dir / "index.html").write_text(render_dashboard_html(build_meta, suites, history, prefix_up="../.."), encoding="utf-8")
+    # Mirror into reports/latest/ and reports/history/build-<run>/
+    folders_to_mirror = tuple(s["folder"] for s in suites)
+    for mirror_dir, up in ((out / "latest", "../.."), (out / "history" / f"build-{run_number}", "../../..")):
+        mirror_dir.mkdir(parents=True, exist_ok=True)
+        for folder in folders_to_mirror:
+            if (out / folder).exists():
+                copy_glob(out / folder, mirror_dir / folder)
+        if (out / "master-qa-report.xlsx").exists():
+            shutil.copy2(out / "master-qa-report.xlsx", mirror_dir / "master-qa-report.xlsx")
+        (mirror_dir / "index.html").write_text(render_dashboard_html(build_meta, suites, history, overall, prefix_up=up), encoding="utf-8")
 
-    hist_dir = out / "history" / f"build-{run_number}"
-    hist_dir.mkdir(parents=True, exist_ok=True)
-    for folder in ("selenium", "appium", "backend", "security", "load"):
-        if (out / folder).exists():
-            copy_glob(out / folder, hist_dir / folder)
-    (hist_dir / "index.html").write_text(render_dashboard_html(build_meta, suites, history, prefix_up="../../.."), encoding="utf-8")
+    md_lines = [
+        f"## FinMonitor Master QA Report ({mode.upper()}) — **{overall}**",
+        "",
+        f"- **Total Executed Tests:** {total_passed} / {total_tests} passed ({total_failed} failed)",
+        "",
+        "| Suite | Verdict | Passed | Total | Pass Rate | Details |",
+        "|---|---|---:|---:|---:|---|",
+        *[f"| {s['title']} | **{s['verdict']}** | {s['passed']} | {s['total']} | {s['passRate']}% | {s['headline']} — {s['detail']} |" for s in suites],
+    ]
+    (out / "master_summary.md").write_text("\n".join(md_lines), encoding="utf-8")
 
-    print(f"[Dashboard] Built Central Report Dashboard at {out / 'index.html'} (Overall={overall})")
-    return 0
+    print(f"[Dashboard:{mode}] Built {out / 'index.html'} (Overall={overall}, Passed={total_passed}/{total_tests})")
+    return 0 if overall == "PASSED" else 1
 
 
 if __name__ == "__main__":

@@ -162,7 +162,7 @@ class ServerManager {
       throw new Error("E2E_API_LOG is not configured; cannot read OTP from server log.");
     }
     const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const regex = new RegExp(`verification code for ${escaped} is (\\d{6})`, "g");
+    const regex = new RegExp(`verification code for ${escaped} is (\\d{6})`, "gi");
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       if (fs.existsSync(this.apiLogPath)) {
@@ -199,6 +199,18 @@ class ServerManager {
       json = text ? JSON.parse(text) : null;
     } catch (_) {}
     return { status: res.status, json, text };
+  }
+
+  async apiRaw(method, endpoint, body = null, token = null) {
+    const headers = {};
+    if (body !== null) headers["Content-Type"] = "application/json";
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const res = await fetch(`${this.apiUrl}${endpoint}`, {
+      method,
+      headers,
+      body: body === null ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, headers: res.headers, text: await res.text() };
   }
 
   async stop() {

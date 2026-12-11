@@ -325,7 +325,15 @@ def write_excel(out_xlsx: Path, generated_at: str, stats: dict[str, Any], cases:
     wb.save(out_xlsx)
 
 
-def write_html(out_html: Path, generated_at: str, stats: dict[str, Any], cases: list[dict[str, Any]], endpoints: list[dict[str, Any]]) -> None:
+def write_html(
+    out_html: Path,
+    generated_at: str,
+    stats: dict[str, Any],
+    cases: list[dict[str, Any]],
+    endpoints: list[dict[str, Any]],
+    title: str = "FinMonitor Backend API Test Report",
+    excel_name: str = "backend-api-report.xlsx",
+) -> None:
     verdict = "PASSED" if stats["failed"] == 0 and stats["total"] > 0 else "FAILED"
     badge = "#10b981" if verdict == "PASSED" else "#ef4444"
     bars = "\n".join(
@@ -342,7 +350,7 @@ def write_html(out_html: Path, generated_at: str, stats: dict[str, Any], cases: 
     )
     doc = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FinMonitor Backend API Test Report</title>
+<title>{html.escape(title)}</title>
 <style>
 :root{{--bg:#0b1220;--card:#111b2e;--border:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--ok:#10b981;--err:#ef4444}}
 *{{box-sizing:border-box}} body{{margin:0;padding:24px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}}
@@ -358,8 +366,8 @@ table{{width:100%;border-collapse:collapse;font-size:.86rem}} th,td{{padding:9px
 th{{color:var(--muted)}} .pill{{padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700}}
 .pill-passed{{background:rgba(16,185,129,.15);color:#34d399}} .pill-failed{{background:rgba(239,68,68,.15);color:#f87171}} .pill-skipped{{background:rgba(245,158,11,.15);color:#fbbf24}}
 </style></head><body><div class="wrap">
-<div class="hero"><div><h1>FinMonitor Backend API Test Report</h1>
-<div class="sub">{html.escape(generated_at)} &middot; {len(endpoints)} API Endpoints &middot; <a href="./backend-api-report.xlsx" style="color:#60a5fa">Download Excel</a></div>
+<div class="hero"><div><h1>{html.escape(title)}</h1>
+<div class="sub">{html.escape(generated_at)} &middot; {len(endpoints)} API Endpoints &middot; <a href="./{html.escape(excel_name)}" style="color:#60a5fa">Download Excel</a></div>
 </div><div class="verdict">{verdict} ({stats["passRate"]}%)</div></div>
 <div class="kpis">
 <div class="kpi"><div class="lbl">Total Tests</div><div class="val">{stats["total"]}</div></div>
@@ -380,6 +388,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--junit", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--suite", default="Unit Tests — API", help="Suite display name")
+    ap.add_argument("--prefix", default="backend-api", help="Filename prefix for report outputs")
+    ap.add_argument("--title", default="FinMonitor Backend API Testing", help="Report title")
     args = ap.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -389,16 +400,16 @@ def main() -> int:
     generated_at = datetime.now(timezone.utc).isoformat()
     verdict = "PASSED" if stats["failed"] == 0 and stats["total"] > 0 else "FAILED"
 
-    out_xlsx = args.out / "backend-api-report.xlsx"
-    out_html = args.out / "backend-api-report.html"
-    out_json = args.out / "backend-api-summary.json"
-    out_md = args.out / "backend_summary.md"
+    out_xlsx = args.out / f"{args.prefix}-report.xlsx"
+    out_html = args.out / f"{args.prefix}-report.html"
+    out_json = args.out / f"{args.prefix}-summary.json"
+    out_md = args.out / f"{args.prefix}_summary.md"
 
     write_excel(out_xlsx, generated_at, stats, cases, endpoints)
-    write_html(out_html, generated_at, stats, cases, endpoints)
+    write_html(out_html, generated_at, stats, cases, endpoints, title=args.title, excel_name=out_xlsx.name)
 
     summary = {
-        "suite": "Backend API Tests",
+        "suite": args.suite,
         "generatedAt": generated_at,
         "verdict": verdict,
         "total": stats["total"],
@@ -410,13 +421,13 @@ def main() -> int:
         "endpoints": len(endpoints),
         "perf": stats["perf"],
         "categories": stats["categories"],
-        "excelFile": "backend-api-report.xlsx",
-        "htmlFile": "backend-api-report.html",
+        "excelFile": out_xlsx.name,
+        "htmlFile": out_html.name,
     }
     out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     md = [
-        "### Backend API Test Results",
+        f"### {args.title}",
         f"- **Status:** {verdict} ({stats['passRate']}%)",
         f"- **Total:** {stats['total']} | **Passed:** {stats['passed']} | **Failed:** {stats['failed']} | **Skipped:** {stats['skipped']}",
         f"- **Endpoints Discovered:** {len(endpoints)} | **Suite Duration:** {stats['totalDurationMs']/1000:.2f}s",
@@ -426,7 +437,7 @@ def main() -> int:
         *[f"| {c['category']} | {c['total']} | {c['passed']} | {c['failed']} | {c['passRate']}% |" for c in stats["categories"]],
     ]
     out_md.write_text("\n".join(md), encoding="utf-8")
-    print(f"[Backend Report] {out_xlsx} ({stats['passed']}/{stats['total']} passed, {len(endpoints)} endpoints)")
+    print(f"[{args.suite}] {out_xlsx} ({stats['passed']}/{stats['total']} passed, {len(endpoints)} endpoints)")
     return 0 if verdict == "PASSED" else 1
 
 
