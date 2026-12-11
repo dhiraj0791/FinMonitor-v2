@@ -5,6 +5,7 @@ import argparse
 import html
 import json
 import math
+import os
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -37,7 +38,9 @@ BORDER = Border(top=THIN, bottom=THIN, left=THIN, right=THIN)
 
 def load_endpoints() -> list[dict[str, Any]]:
     try:
-        out = subprocess.check_output([sys.executable, str(INVENTORY_SCRIPT), "--json"], text=True)
+        env = dict(os.environ)
+        env.setdefault("SECRET_KEY", "ci-endpoint-inventory-secret-key-min-32-bytes")
+        out = subprocess.check_output([sys.executable, str(INVENTORY_SCRIPT), "--json"], text=True, env=env)
         return json.loads(out)
     except Exception:
         return []
@@ -162,14 +165,14 @@ def style_banner(ws, title: str, subtitle: str, ncols: int) -> None:
     ws["A1"] = title
     ws["A1"].font = TITLE_FONT
     ws["A1"].fill = NAVY
-    ws["A1"].alignment = Alignment(vertical="middle", horizontal="left", indent=1)
+    ws["A1"].alignment = Alignment(vertical="center", horizontal="left", indent=1)
     ws.row_dimensions[1].height = 28
 
     ws.merge_cells(f"A2:{end_col}2")
     ws["A2"] = subtitle
     ws["A2"].fill = SUB_FILL
     ws["A2"].font = Font(italic=True, size=10, color="334155")
-    ws["A2"].alignment = Alignment(vertical="middle", horizontal="left", indent=1)
+    ws["A2"].alignment = Alignment(vertical="center", horizontal="left", indent=1)
     ws.row_dimensions[2].height = 19
 
 
@@ -178,7 +181,7 @@ def style_hdr(ws, row_idx: int) -> None:
     for cell in ws[row_idx]:
         cell.font = HDR_FONT
         cell.fill = HDR_FILL
-        cell.alignment = Alignment(horizontal="center", vertical="middle", wrap_text=True)
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         cell.border = BORDER
 
 

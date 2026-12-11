@@ -35,10 +35,12 @@ def run_cmd(cmd: list[str], cwd: Path = REPO_ROOT) -> tuple[int, str, str]:
 
 
 def load_endpoints() -> list[dict[str, Any]]:
-    code, out, _ = run_cmd([sys.executable, str(HERE / "endpoint_inventory.py"), "--json"])
-    if code == 0 and out.strip():
+    env = dict(os.environ)
+    env.setdefault("SECRET_KEY", "ci-endpoint-inventory-secret-key-min-32-bytes")
+    proc = subprocess.run([sys.executable, str(HERE / "endpoint_inventory.py"), "--json"], cwd=str(REPO_ROOT), capture_output=True, text=True, env=env, check=False)
+    if proc.returncode == 0 and proc.stdout.strip():
         try:
-            return json.loads(out)
+            return json.loads(proc.stdout)
         except Exception:
             pass
     return []
@@ -197,7 +199,7 @@ def write_excel(
     s1["A1"] = f"FinMonitor Comprehensive Security Audit ({verdict})"
     s1["A1"].font = Font(bold=True, size=14, color="FFFFFF")
     s1["A1"].fill = NAVY
-    s1["A1"].alignment = Alignment(vertical="middle", indent=1)
+    s1["A1"].alignment = Alignment(vertical="center", indent=1)
     s1.row_dimensions[1].height = 28
     s1.append(["Generated UTC", ts, "Gate Policy", "Zero Critical Vulnerabilities"])
     s1.append([])

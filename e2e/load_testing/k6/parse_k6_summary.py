@@ -57,7 +57,7 @@ def write_excel(
     ws["A1"] = f"FinMonitor API Load Test Report ({verdict})"
     ws["A1"].font = Font(bold=True, size=14, color="FFFFFF")
     ws["A1"].fill = NAVY
-    ws["A1"].alignment = Alignment(vertical="middle", indent=1)
+    ws["A1"].alignment = Alignment(vertical="center", indent=1)
     ws.row_dimensions[1].height = 28
 
     ws.append(["Generated UTC", timestamp, "Engine", "Grafana k6 (100 VUs / 1m)"])
