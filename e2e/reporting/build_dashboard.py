@@ -35,7 +35,7 @@ DEPLOY_SPECS = [
 ]
 
 OPTIONAL_DEPLOY_SPECS = [
-    ("bundle-build", "bundle-build-report", "Frontend Build & Mobile Tests", "bundle-build-summary.json", "", ""),
+    ("bundle-build", "bundle-build-report", "Frontend Build & Mobile Tests", "bundle-build-summary.json", "bundle-build-report.xlsx", "bundle-build-report.html"),
 ]
 
 

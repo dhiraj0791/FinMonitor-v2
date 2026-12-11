@@ -364,47 +364,28 @@ jobs:
 
       - name: Bundle Central Report Dashboard alongside FinMonitor Web App
         run: |
-          mkdir -p collected/bundle-build-report
-          backend/.venv/bin/python - << 'PY'
-          import glob, json, datetime, sys
-          u = json.load(open("/tmp/unit_jest.json", encoding="utf-8"))
-          live_paths = sorted(glob.glob("/tmp/live-*.json"))
-          live_runs = [json.load(open(p, encoding="utf-8")) for p in live_paths]
-          total = int(u["numTotalTests"]) + sum(int(x["numTotalTests"]) for x in live_runs)
-          passed = int(u["numPassedTests"]) + sum(int(x["numPassedTests"]) for x in live_runs)
-          failed = int(u["numFailedTests"]) + sum(int(x["numFailedTests"]) for x in live_runs)
-          skipped = int(u["numPendingTests"]) + sum(int(x["numPendingTests"]) for x in live_runs)
-          if skipped > 0 or failed > 0 or total == 0 or len(live_runs) < 6:
-              print(f"ERROR: Mobile Jest invalid counts: suites={len(live_runs)} passed={passed} failed={failed} skipped={skipped} total={total}", file=sys.stderr)
-              sys.exit(1)
-          verdict = "PASSED"
-          all_tr = list(u.get("testResults", []))
-          for x in live_runs:
-              all_tr.extend(x.get("testResults", []))
-          dur_ms = max(1, sum(
-              max(0, int(tr.get("endTime", 0)) - int(tr.get("startTime", 0)))
-              for tr in all_tr
-          ))
-          with open("collected/bundle-build-report/bundle-build-summary.json", "w", encoding="utf-8") as f:
-              json.dump({
-                  "suite": "Frontend Build & Mobile Tests",
-                  "generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                  "verdict": verdict,
-                  "total": total,
-                  "passed": passed,
-                  "failed": failed,
-                  "skipped": skipped,
-                  "passRate": round((passed / total) * 100.0, 2),
-                  "durationMs": dur_ms,
-              }, f, indent=2)
-          PY
+          backend/.venv/bin/python e2e/reporting/bundle_build_report.py \
+            --unit-json /tmp/unit_jest.json \
+            --live-glob "/tmp/live-*.json" \
+            --out collected/bundle-build-report
           backend/.venv/bin/python e2e/reporting/build_dashboard.py \
             --artifacts collected \
             --out frontend/dist/reports \
             --mode deploy \
             --history-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/reports/history.json"
+          mkdir -p master-excel-report
+          cp frontend/dist/reports/master-qa-report.xlsx master-excel-report/master-qa-report.xlsx
+          find frontend/dist/reports -maxdepth 2 -type f -name '*.xlsx' ! -name 'master-qa-report.xlsx' -exec cp {} master-excel-report/ \;
           touch frontend/dist/.nojekyll
           cat frontend/dist/reports/master_summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Master & Suite Excel Reports artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: master-excel-report
+          path: master-excel-report/
+          if-no-files-found: error
 
       - name: Upload unified GitHub Pages bundle
         uses: actions/upload-pages-artifact@v5
