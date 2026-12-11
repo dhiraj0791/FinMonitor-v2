@@ -47,6 +47,11 @@ export function useTransactions(filters: ServerFilters) {
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
   const pageRef = useRef(1);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
 
   const load = useCallback(async (target: number, pull = false) => {
     const id = ++gen.current;
@@ -54,7 +59,7 @@ export function useTransactions(filters: ServerFilters) {
     if (pull) setRefreshing(true);
     try {
       const res = await transactionsApi.page(toQuery(filtersRef.current, target));
-      if (id !== gen.current) return;
+      if (!alive.current || id !== gen.current) return;
       // Deleting the last row of the last page leaves it empty: step back one page.
       if (res.items.length === 0 && target > 1 && res.total > 0) {
         void load(Math.min(target - 1, pageCount(res.total)), pull);
@@ -66,9 +71,10 @@ export function useTransactions(filters: ServerFilters) {
       setTotal(res.total);
       setError(null);
     } catch (e) {
-      if (id !== gen.current) return;
+      if (!alive.current || id !== gen.current) return;
       setError(userMessage(e)); // earlier rows stay visible on a failed refresh
     }
+    if (!alive.current) return;
     setLoaded(true);
     setRefreshing(false);
   }, []);

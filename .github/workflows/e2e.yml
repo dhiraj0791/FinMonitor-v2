@@ -13,16 +13,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Cache backend Python environment
         id: cache-venv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: backend/.venv
           key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
@@ -35,7 +35,7 @@ jobs:
           backend/.venv/bin/pip install -r backend/requirements.txt
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -49,7 +49,7 @@ jobs:
           npm ci --prefix e2e/web_selenium
 
       - name: Set up Chrome for Selenium Headless
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@v2
 
       - name: Run 300 Selenium Web E2E tests
         env:
@@ -65,7 +65,7 @@ jobs:
 
       - name: Upload selenium-report artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: selenium-report
           path: e2e/web_selenium/reports/
@@ -78,16 +78,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Cache backend Python environment
         id: cache-venv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: backend/.venv
           key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
@@ -100,13 +100,13 @@ jobs:
           backend/.venv/bin/pip install -r backend/requirements.txt
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -120,7 +120,7 @@ jobs:
           npm ci --prefix e2e/mobile_appium_node
 
       - name: Setup Gradle cache
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Prebuild and build Android release APK for emulator E2E
         run: |
@@ -173,7 +173,7 @@ jobs:
 
       - name: Upload appium-report artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: appium-report
           path: e2e/mobile_appium_node/reports/
@@ -186,16 +186,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Cache backend Python environment
         id: cache-venv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: backend/.venv
           key: ${{ runner.os }}-py312-backend-dev-${{ hashFiles('backend/requirements.txt', 'backend/requirements-dev.txt') }}
@@ -240,7 +240,7 @@ jobs:
 
       - name: Upload api-unit-report artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: api-unit-report
           path: e2e/suites/reports/api_unit/
@@ -253,16 +253,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Cache backend Python environment
         id: cache-venv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: backend/.venv
           key: ${{ runner.os }}-py312-backend-dev-${{ hashFiles('backend/requirements.txt', 'backend/requirements-dev.txt') }}
@@ -277,7 +277,7 @@ jobs:
           backend/.venv/bin/pip install openpyxl requests bandit
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -320,7 +320,7 @@ jobs:
 
       - name: Upload validation-report artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: validation-report
           path: e2e/suites/reports/validation/
@@ -333,16 +333,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Cache backend Python environment
         id: cache-venv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: backend/.venv
           key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
@@ -355,7 +355,7 @@ jobs:
           backend/.venv/bin/pip install -r backend/requirements.txt
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -389,8 +389,17 @@ jobs:
           fi
           eval "$(grep '^export ' /tmp/live.env)"
           set +e
-          npm --prefix mobile test -- --runInBand --watchAll=false --detectOpenHandles --json --outputFile=/tmp/live_jest.json __tests__/live-
-          LIVE_CODE=$?
+          set +e
+          LIVE_CODE=0
+          for f in mobile/__tests__/live-*.test.tsx; do
+            base="$(basename "$f" .test.tsx)"
+            echo "=== Running mobile ${base} ==="
+            npm --prefix mobile test -- --runInBand --watchAll=false --forceExit --json --outputFile="/tmp/${base}.json" "__tests__/${base}.test.tsx"
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+              LIVE_CODE=$rc
+            fi
+          done
           set -e
           kill "${LIVE_SH_PID}" 2>/dev/null || true
           pkill -f "uvicorn app.main:app --host 127.0.0.1 --port 8765" || true
@@ -399,15 +408,16 @@ jobs:
             exit 1
           fi
           backend/.venv/bin/python - << 'PY'
-          import json, sys
+          import glob, json, sys
           u = json.load(open("/tmp/unit_jest.json", encoding="utf-8"))
-          l = json.load(open("/tmp/live_jest.json", encoding="utf-8"))
-          total = int(u["numTotalTests"]) + int(l["numTotalTests"])
-          passed = int(u["numPassedTests"]) + int(l["numPassedTests"])
-          failed = int(u["numFailedTests"]) + int(l["numFailedTests"])
-          skipped = int(u["numPendingTests"]) + int(l["numPendingTests"])
-          print(f"[Mobile Jest] passed={passed}/{total} failed={failed} skipped={skipped}")
-          if skipped > 0 or failed > 0 or total == 0:
+          live_paths = sorted(glob.glob("/tmp/live-*.json"))
+          live_runs = [json.load(open(p, encoding="utf-8")) for p in live_paths]
+          total = int(u["numTotalTests"]) + sum(int(x["numTotalTests"]) for x in live_runs)
+          passed = int(u["numPassedTests"]) + sum(int(x["numPassedTests"]) for x in live_runs)
+          failed = int(u["numFailedTests"]) + sum(int(x["numFailedTests"]) for x in live_runs)
+          skipped = int(u["numPendingTests"]) + sum(int(x["numPendingTests"]) for x in live_runs)
+          print(f"[Mobile Jest] live_suites={len(live_runs)} passed={passed}/{total} failed={failed} skipped={skipped}")
+          if skipped > 0 or failed > 0 or total == 0 or len(live_runs) < 6:
               sys.exit(1)
           PY
 
@@ -425,7 +435,7 @@ jobs:
 
       - name: Upload deployment-report artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deployment-report
           path: e2e/suites/reports/
@@ -438,16 +448,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Cache backend Python environment
         id: cache-venv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: backend/.venv
           key: ${{ runner.os }}-py312-backend-${{ hashFiles('backend/requirements.txt') }}
@@ -480,7 +490,7 @@ jobs:
 
       - name: Upload load-test-report artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: load-test-report
           path: e2e/load_testing/reports/
@@ -494,10 +504,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -505,7 +515,7 @@ jobs:
         run: pip install openpyxl
 
       - name: Download all 6 E2E suite report artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: collected
 
@@ -515,7 +525,7 @@ jobs:
           cat master-report/master_summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Master Report artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: master-report
           path: master-report/

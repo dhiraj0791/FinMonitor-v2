@@ -189,6 +189,9 @@ live("live backend: classification feedback + review", () => {
       await act(async () => { fireEvent.press(await screen.findByTestId("confirm-decision")); });
       expect(await screen.findByText(`Feedback #${pending.fb.id} approved.`, {}, { timeout: 30000 })).toBeTruthy();
 
+      // Unmount before switching the global API token so ReviewerQueue reloads don't hit 403 mid-teardown.
+      unmountLiveRoutes();
+
       // The submitter sees the decision through the API (the app has no "My feedback" screen any more).
       as(accts.u);
       const decided = (await feedbackApi.mine({ limit: 50 })).find((f) => f.id === pending.fb.id)!;

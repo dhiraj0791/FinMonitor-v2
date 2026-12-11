@@ -11,24 +11,32 @@ const mounted: RouterResult[] = [];
  * checks, while tracking mounted trees for deterministic synchronous unmount.
  */
 export function openLiveRoute(initialUrl: string): RouterResult {
-  const app = renderRouter("./app", { initialUrl });
+  let app: RouterResult;
+  try {
+    app = renderRouter("./app", { initialUrl });
+  } finally {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  }
   mounted.push(app);
-  jest.clearAllTimers();
-  jest.useRealTimers();
   return app;
 }
 
 /** Unmount every live-rendered router tree before RNTL async cleanup runs. */
 export function unmountLiveRoutes(): void {
-  while (mounted.length > 0) {
-    const app = mounted.pop()!;
-    try {
-      app.unmount();
-    } catch {
-      // Tree was already unmounted cleanly.
+  try {
+    while (mounted.length > 0) {
+      const app = mounted.pop()!;
+      try {
+        app.unmount();
+      } catch {
+        // Tree was already unmounted cleanly.
+      }
     }
+  } finally {
+    jest.clearAllTimers();
+    jest.useRealTimers();
   }
-  jest.clearAllTimers();
 }
 
 /** Close idle keep-alive sockets left open against the throwaway test server. */
