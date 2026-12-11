@@ -18,7 +18,7 @@ const ReviewFeedback = lazy(() => import("./pages/ReviewFeedback").then((m) => (
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Suspense fallback={<LoadingState />}>
           <Routes>
             <Route element={<AuthLayout />}>

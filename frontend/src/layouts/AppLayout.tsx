@@ -62,7 +62,7 @@ export function AppLayout() {
     <div className="fixed inset-0 flex flex-col overflow-hidden md:flex-row">
       <aside className="flex shrink-0 flex-col bg-slate-950 md:h-full md:w-56">
         <div className="flex items-center gap-2 px-4 py-4 font-semibold tracking-tight text-white">
-          <img src="/logo-1.png" alt="" className="h-8 w-8 rounded-md bg-white p-0.5" />
+          <img src={`${import.meta.env.BASE_URL}logo-1.png`} alt="" className="h-8 w-8 rounded-md bg-white p-0.5" />
           FinMonitor
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col">
@@ -97,14 +97,14 @@ export function AuthLayout() {
       <div className="flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-2xl md:flex-row">
         <section className="relative flex flex-col justify-center gap-6 overflow-hidden bg-slate-950 p-6 text-white md:w-[58%] md:justify-between md:p-12">
           <img
-            src="/login.png"
+            src={`${import.meta.env.BASE_URL}login.png`}
             alt=""
             aria-hidden
             className="pointer-events-none absolute top-1/2 right-0 hidden aspect-square w-[58%] -translate-y-1/2 object-cover opacity-80 mix-blend-screen md:block [mask-image:linear-gradient(to_right,transparent,black_40%),linear-gradient(to_bottom,transparent,black_15%,black_85%,transparent)] [mask-composite:intersect]"
           />
           <AuthCards />
           <div className="relative flex items-center justify-center gap-3 md:justify-start">
-            <img src="/logo-1.png" alt="" className="h-12 w-12 rounded-xl bg-white p-1.5" />
+            <img src={`${import.meta.env.BASE_URL}logo-1.png`} alt="" className="h-12 w-12 rounded-xl bg-white p-1.5" />
             <div>
               <p className="text-2xl font-semibold tracking-tight">FinMonitor</p>
               <p className="hidden text-[10px] tracking-[0.25em] text-slate-400 uppercase md:block">Personal finance monitoring &amp; analysis</p>

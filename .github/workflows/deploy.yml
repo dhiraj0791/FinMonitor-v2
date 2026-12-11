@@ -54,6 +54,7 @@ jobs:
           backend/.venv/bin/pip install -q -r backend/requirements.txt
           npm ci --prefix mobile
           npm --prefix mobile run typecheck
+          npm --prefix mobile test -- --runInBand --watchAll=false --testPathIgnorePatterns='__tests__/live-'
           WORK=$(mktemp -d)
           mkdir -p "$WORK/user_models" "$WORK/uploads"
           SECRET=$(python -c 'import secrets; print(secrets.token_urlsafe(48))')
@@ -72,7 +73,7 @@ jobs:
             RATE_LIMIT_IMPORT_PREVIEW_PER_MINUTE=10000 \
             RATE_LIMIT_GENERATE_PER_MINUTE=10000 \
             RATE_LIMIT_REVIEW_PER_MINUTE=10000 \
-            backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8765 --log-level warning \
+            backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8765 --log-level info \
             </dev/null >/tmp/live_api.log 2>&1 &
           API_PID=$!
           cleanup() {
@@ -92,13 +93,16 @@ jobs:
             sleep 0.5
           done
           curl -fs http://127.0.0.1:8765/api/health >/dev/null
-          LIVE_API_URL="http://127.0.0.1:8765" \
-          LIVE_JWT_SECRET="$SECRET" \
-          LIVE_USER_MODELS_DIR="$WORK/user_models" \
-          LIVE_UPLOADS_DIR="$WORK/uploads" \
-          LIVE_DATABASE_URL="sqlite:///$WORK/live.db" \
-          LIVE_BACKEND_DIR="$PWD/backend" \
-          timeout -k 10 300 npm --prefix mobile test -- --runInBand --watchAll=false
+          for spec in mobile/__tests__/live-*.test.tsx; do
+            echo "=== Running $spec ==="
+            LIVE_API_URL="http://127.0.0.1:8765" \
+            LIVE_JWT_SECRET="$SECRET" \
+            LIVE_USER_MODELS_DIR="$WORK/user_models" \
+            LIVE_UPLOADS_DIR="$WORK/uploads" \
+            LIVE_DATABASE_URL="sqlite:///$WORK/live.db" \
+            LIVE_BACKEND_DIR="$PWD/backend" \
+            timeout -k 10 180 npm --prefix mobile test -- --runInBand --watchAll=false --verbose "$(basename "$spec")"
+          done
 
   web-e2e:
     name: Selenium Web Tests
@@ -235,18 +239,29 @@ jobs:
     needs: [backend-tests, frontend-mobile-unit, web-e2e, mobile-e2e, load-test, security]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Build web application for GitHub Pages
+        run: |
+          npm ci --prefix frontend
+          npm --prefix frontend run build -- --base=/${{ github.event.repository.name }}/
+          mkdir -p site
+          cp -r frontend/dist/* site/
+          cp site/index.html site/404.html
       - uses: actions/download-artifact@v4
         with: { path: site/reports/latest }
       - name: Build report index page
         run: |
-          cd site
+          cd site/reports/latest
           {
             echo "<!doctype html><meta charset=utf-8><title>FinMonitor Test Reports</title>"
             echo "<style>body{font-family:Segoe UI,Arial,sans-serif;max-width:860px;margin:40px auto;padding:0 16px;background:#0f172a;color:#e2e8f0}h1{color:#f8fafc}a{color:#38bdf8}li{margin:8px 0}</style>"
-            echo "<h1>FinMonitor Test Reports</h1><p>Build ${{ github.run_number }} (${{ github.sha }})</p><ul>"
-            find reports/latest -type f \( -name '*.html' -o -name '*.xlsx' -o -name '*.md' \) | sort | while read -r f; do echo "<li><a href=\"$f\">$f</a></li>"; done
+            echo "<h1>FinMonitor Test Reports</h1><p>Build ${{ github.run_number }} (${{ github.sha }}) — <a href=\"../../\">Open FinMonitor Web App</a></p><ul>"
+            find . -type f \( -name '*.html' -o -name '*.xlsx' -o -name '*.md' \) | sed 's|^\./||' | sort | while read -r f; do echo "<li><a href=\"$f\">$f</a></li>"; done
             echo "</ul>"
           } > index.html
+          printf '<!doctype html><meta http-equiv="refresh" content="0; url=latest/">\n' > ../index.html
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
 
